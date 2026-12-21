@@ -16,8 +16,8 @@
   const escapeHtml = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtDate = (value) => { if (!value) return 'Chưa rõ'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa rõ' : d.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' }); };
   function toast(message, error=false) { els.toast.textContent = message; els.toast.classList.toggle('error', error); els.toast.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => els.toast.classList.remove('show'), 3300); }
-  function showOverlay(el) { el.classList.add('open'); el.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
-  function hideOverlay(el) { el.classList.remove('open'); el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) { document.body.style.overflow=''; if (window.location.hash === '#' + el.id) history.replaceState(null, '', window.location.pathname + window.location.search); } }
+  function showOverlay(el) { el.style.display=''; el.classList.add('open'); el.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
+  function hideOverlay(el) { el.classList.remove('open'); el.style.display='none'; el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) { document.body.style.overflow=''; if (window.location.hash === '#' + el.id) history.replaceState(null, '', window.location.pathname + window.location.search); } }
   function initials(name='?') { return String(name).trim().charAt(0).toUpperCase() || '?'; }
   function noteCount(account) { return Number(account.note_count || 0); }
 
