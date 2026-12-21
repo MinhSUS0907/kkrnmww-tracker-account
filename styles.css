@@ -118,3 +118,46 @@
   .detail-cell strong{font-size:11px;}
   .note-edit-cancel,.note-edit-save{font-size:12px;padding:8px 11px;}
 }
+
+
+/* Global readability pass: enlarge remaining small interface text.
+   Existing enlarged account-detail and note-action typography is preserved. */
+.eyebrow,.system-status,.brand-copy small,.stat-top,.stat-card>small,
+.hero-tags,.section-heading p,.tab,.search-box input,.search-box kbd,
+.list-meta,.sort-label,.account-id,.account-discovered,
+.account-id small,.account-discovered small,.account-note-state,
+.mini-button,.profile-link,.loading-state,.empty-state p,
+.list-footer,.text-button,.info-strip p,footer,
+.detail-identity p,.detail-profile,.notes-heading p,.note-count,
+.note-delete,.note-author,.no-notes,.note-composer label,
+.auth-modal form label,.composer-bottom>span,.login-prompt p,
+.auth-subtitle,.auth-mode,.auth-legal,.toast{
+  font-size:11px;
+  line-height:1.55;
+}
+.account-name small,.account-note-preview span,.account-note-preview p,
+.pagination .page-summary,.page-button,.note-count{
+  font-size:11px;
+  line-height:1.55;
+}
+.detail-cell small{font-size:10px;}
+.note-date{font-size:12px;}
+.note-edit,.note-edit-cancel,.note-edit-save,.note-delete{
+  font-size:12px;
+}
+@media(max-width:520px){
+  .eyebrow,.system-status,.brand-copy small,.stat-top,.stat-card>small,
+  .hero-tags,.section-heading p,.tab,.search-box input,.search-box kbd,
+  .list-meta,.sort-label,.account-id,.account-discovered,
+  .account-id small,.account-discovered small,.account-note-state,
+  .mini-button,.profile-link,.loading-state,.empty-state p,
+  .list-footer,.text-button,.info-strip p,footer,
+  .detail-identity p,.detail-profile,.notes-heading p,.note-count,
+  .note-delete,.note-author,.no-notes,.note-composer label,
+  .auth-modal form label,.composer-bottom>span,.login-prompt p,
+  .auth-subtitle,.auth-mode,.auth-legal,.toast,
+  .account-name small,.account-note-preview span,.account-note-preview p,
+  .pagination .page-summary,.page-button{
+    font-size:10px;
+  }
+}
