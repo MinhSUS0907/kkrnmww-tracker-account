@@ -213,7 +213,7 @@
     try {
       const result = mode === 'signin'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password });
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: 'https://minhsus0907.github.io/kkrnmww-tracker-account/' } });
       if (result.error) throw result.error;
       els.authMessage.style.color = '#75dcb1';
       if (mode === 'signup' && !result.data.session) {
