@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221-6" />
+  <link rel="stylesheet" href="styles.css?v=20261221-7" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261221-2"></script>
-  <script defer src="app.js?v=20261221-14"></script>
+  <script defer src="app.js?v=20261221-15"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -60,10 +60,9 @@
             </div>
             <div class="toolbar-tools">
               <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Tìm username, User ID hoặc ghi chú..." autocomplete="off"><kbd>⌘ K</kbd></label>
-              <label class="sort-control"><span>SẮP XẾP</span><select id="sortSelect" aria-label="Sắp xếp tài khoản"><option value="newest">Mới phát hiện</option><option value="oldest">Cũ nhất</option><option value="username">Username A–Z</option><option value="notes">Nhiều ghi chú</option></select></label>
             </div>
           </div>
-          <div class="list-meta"><span id="resultsLabel">Đang tải dữ liệu...</span><span class="sort-label">MỚI PHÁT HIỆN TRƯỚC <span>↓</span></span></div>
+          <div class="list-meta"><span id="resultsLabel">Đang tải dữ liệu...</span></div>
           <div id="accountList" class="account-list"><div class="loading-state"><span class="spinner"></span><p>Đang kết nối cơ sở dữ liệu...</p></div></div>
           <nav id="pagination" class="pagination hidden" aria-label="Chuyển trang tài khoản"></nav>
           <div id="emptyState" class="empty-state hidden"><div class="empty-icon">⌕</div><strong>Chưa tìm thấy tài khoản</strong><p>Thử từ khóa khác hoặc kiểm tra lại sau lần quét tiếp theo.</p></div>
