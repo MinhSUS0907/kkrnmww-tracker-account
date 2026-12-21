@@ -170,7 +170,32 @@
     if (error) { els.notesList.innerHTML='<div class="no-notes">Không thể tải ghi chú.</div>'; return; }
     state.notes = data || [];
     els.detailNoteCount.textContent = `${state.notes.length} NOTES`;
-    els.notesList.innerHTML = state.notes.length ? state.notes.map(n => `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(n.created_by ? `Member-${String(n.created_by).slice(0,5)}` : 'Community member')}</span><span class="note-date">${fmtDate(n.created_at)}</span></div><div class="note-body">${escapeHtml(n.body)}</div></article>`).join('') : '<div class="no-notes">Chưa có ghi chú. Hãy là người đóng góp đầu tiên.</div>';
+    els.notesList.innerHTML = state.notes.length ? state.notes.map(n => {
+      const canDelete = !!state.user && String(n.created_by) === String(state.user.id);
+      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(n.created_by ? `Member-${String(n.created_by).slice(0,5)}` : 'Community member')}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${canDelete ? `<button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div><div class="note-body">${escapeHtml(n.body)}</div></article>`;
+    }).join('') : '<div class="no-notes">Chưa có ghi chú. Hãy là người đóng góp đầu tiên.</div>';
+  }
+
+  async function deleteNote(noteId, button) {
+    if (!supabase || !state.user || !noteId) return;
+    if (!window.confirm('Bạn có chắc muốn xóa ghi chú này?')) return;
+    button.disabled = true;
+    button.textContent = 'Đang xóa...';
+    const { data, error } = await supabase.from('account_notes')
+      .delete()
+      .eq('id', noteId)
+      .eq('created_by', state.user.id)
+      .select('id')
+      .maybeSingle();
+    if (error || !data) {
+      button.disabled = false;
+      button.textContent = 'Xóa';
+      toast(error ? `Không xóa được ghi chú: ${error.message}` : 'Bạn chỉ có thể xóa ghi chú do mình đăng.', true);
+      return;
+    }
+    toast('Đã xóa ghi chú.');
+    if (state.selected) await loadNotes(state.selected.roblox_user_id);
+    await loadAccounts(false);
   }
 
   async function addNote() {
@@ -273,6 +298,10 @@
     document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
     els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
     els.addNoteBtn.addEventListener('click',addNote);
+    els.notesList.addEventListener('click', e => {
+      const button = e.target.closest('[data-delete-note]');
+      if (button) deleteNote(button.dataset.deleteNote, button);
+    });
     // Close buttons are handled by the delegated listener at the start of bindEvents.
     [els.detailOverlay,els.authOverlay].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
     document.querySelectorAll('.auth-mode').forEach(btn=>btn.addEventListener('click',()=>setAuthMode(btn.dataset.mode)));
