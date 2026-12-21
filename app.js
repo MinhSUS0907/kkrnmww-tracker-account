@@ -142,9 +142,24 @@
 
   async function loadAuth() {
     if (!supabase) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    setUser(session?.user || null);
-    supabase.auth.onAuthStateChange((event, sessionNow) => { setUser(sessionNow?.user || null); if (event === 'SIGNED_IN') hideOverlay(els.authOverlay); });
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      setUser(data?.session?.user || null);
+    } catch (error) {
+      console.error('Không đọc được phiên đăng nhập:', error);
+      setUser(null);
+      toast('Không kiểm tra được phiên đăng nhập. Bạn vẫn có thể xem dữ liệu.', true);
+    }
+    // Đăng ký listener riêng; lỗi xác thực không được chặn việc tải danh sách tài khoản.
+    try {
+      supabase.auth.onAuthStateChange((event, sessionNow) => {
+        setUser(sessionNow?.user || null);
+        if (event === 'SIGNED_IN') hideOverlay(els.authOverlay);
+      });
+    } catch (error) {
+      console.error('Không thể đăng ký listener xác thực:', error);
+    }
   }
   function setUser(user) {
     state.user = user;
@@ -316,16 +331,28 @@
 
   async function init() {
     bindEvents();
-    if (!supabase) { await loadAccounts(); setUser(null); return; }
+    if (!supabase) {
+      setUser(null);
+      await loadAccounts();
+      return;
+    }
+    // Không để lỗi Auth hoặc Realtime làm trang kẹt ở trạng thái "Đang tải".
     await loadAuth();
-    await loadAccounts();
-    // Cập nhật trạng thái tài khoản và ghi chú khi cộng đồng có thay đổi.
-    state.channel = supabase.channel('kk-rn-mww-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:'roblox_accounts'},()=>loadAccounts(false))
-      .on('postgres_changes',{event:'*',schema:'public',table:'account_notes'},async(payload)=>{
-        await loadAccounts(false);
-        if (state.selected && (!payload.new?.roblox_user_id || String(payload.new.roblox_user_id)===String(state.selected.roblox_user_id))) await loadNotes(state.selected.roblox_user_id);
-      }).subscribe();
+    await loadAccounts().catch(error => {
+      console.error('Lỗi khởi tạo danh sách tài khoản:', error);
+      els.accountList.innerHTML = '<div class="loading-state">Không thể tải dữ liệu. Vui lòng thử nút Làm mới.</div>';
+    });
+    try {
+      state.channel = supabase.channel('kk-rn-mww-live')
+        .on('postgres_changes',{event:'*',schema:'public',table:'roblox_accounts'},()=>loadAccounts(false))
+        .on('postgres_changes',{event:'*',schema:'public',table:'account_notes'},async(payload)=>{
+          await loadAccounts(false);
+          if (state.selected && (!payload.new?.roblox_user_id || String(payload.new.roblox_user_id)===String(state.selected.roblox_user_id))) await loadNotes(state.selected.roblox_user_id);
+        }).subscribe();
+    } catch (error) {
+      console.error('Realtime chưa kết nối:', error);
+      // Tải dữ liệu thủ công vẫn hoạt động bình thường.
+    }
   }
   init();
 })();
