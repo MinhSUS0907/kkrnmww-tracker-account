@@ -40,8 +40,12 @@
     if (!filtered.length) { els.accountList.innerHTML=''; return; }
     els.accountList.innerHTML = filtered.map(a => {
       const n = noteCount(a); const name = escapeHtml(a.username); const id = escapeHtml(a.roblox_user_id);
+      const latestNote = Array.isArray(a.account_notes) && a.account_notes.length ? a.account_notes[0] : null;
+      const notePreview = latestNote
+        ? `<div class="account-note-preview"><span>GHI CHÚ MỚI NHẤT · ${n}</span><p>${escapeHtml(latestNote.body || '')}</p></div>`
+        : '<div class="account-note-preview empty">Chưa có ghi chú</div>';
       return `<article class="account-row">
-        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small></div></div>
+        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small>${notePreview}</div></div>`
         <div class="account-id"><small>ROBLOX USER ID</small>${id}</div>
         <div class="account-discovered"><small>PHÁT HIỆN</small>${fmtDate(a.first_seen_at)}</div>
         <div class="account-actions"><a class="profile-link" href="https://www.roblox.com/users/${encodeURIComponent(a.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Hồ sơ ↗</a><button class="mini-button" data-open-account="${id}">Chi tiết</button></div>
@@ -64,8 +68,9 @@
     let offset = 0;
     while (true) {
       const { data, error } = await supabase.from('roblox_accounts')
-        .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(count)')
+        .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(id, body, created_by, created_at)')
         .order('first_seen_at',{ascending:false})
+        .order('created_at',{ascending:false, foreignTable:'account_notes'})
         .range(offset, offset + pageSize - 1);
       if (error) {
         els.accountList.innerHTML = `<div class="loading-state">Không tải được dữ liệu: ${escapeHtml(error.message)}</div>`;
@@ -76,7 +81,7 @@
       if (!data || data.length < pageSize) break;
       offset += pageSize;
     }
-    state.accounts = allRows.map(a => ({...a, note_count: Array.isArray(a.account_notes) && a.account_notes[0] ? a.account_notes[0].count : 0}));
+    state.accounts = allRows.map(a => ({...a, note_count: Array.isArray(a.account_notes) ? a.account_notes.length : 0}));
     renderAccounts();
     els.footerConnection.textContent = 'Đã kết nối Supabase';
     await loadLastScan();
