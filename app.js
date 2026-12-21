@@ -330,7 +330,6 @@
 
   async function deleteNote(noteId, button) {
     if (!supabase || !state.user || !noteId) return;
-    if (!window.confirm('Bạn có chắc muốn xóa ghi chú này?')) return;
     button.disabled = true;
     button.textContent = 'Đang xóa...';
     const { data, error } = await supabase.from('account_notes')
@@ -476,6 +475,26 @@
     $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
     $('logoutBtn').addEventListener('click',()=>{showOverlay($('logoutConfirmOverlay'));});
     $('cancelLogoutBtn').addEventListener('click',()=>hideOverlay($('logoutConfirmOverlay')));
+    $('cancelDeleteNoteBtn').addEventListener('click',()=>hideOverlay($('deleteNoteConfirmOverlay')));
+    $('confirmDeleteNoteBtn').addEventListener('click',async()=>{
+      const noteId=state.pendingDeleteNoteId;
+      if(!noteId) return;
+      const noteButton=els.notesList.querySelector('[data-delete-note="'+CSS.escape(String(noteId))+'"]');
+      if(!noteButton){hideOverlay($('deleteNoteConfirmOverlay'));state.pendingDeleteNoteId=null;return;}
+      const confirmButton=$('confirmDeleteNoteBtn');
+      confirmButton.disabled=true;
+      confirmButton.textContent='Đang xóa...';
+      try {
+        await deleteNote(noteId,noteButton);
+        if(!noteButton.isConnected || !noteButton.disabled) {
+          hideOverlay($('deleteNoteConfirmOverlay'));
+          state.pendingDeleteNoteId=null;
+        }
+      } finally {
+        confirmButton.disabled=false;
+        confirmButton.textContent='Xóa ghi chú';
+      }
+    });
     $('confirmLogoutBtn').addEventListener('click',async()=>{
       const button=$('confirmLogoutBtn');
       if(!supabase){toast('Không thể kết nối xác thực. Vui lòng thử lại.',true);return;}
@@ -529,13 +548,16 @@
       const saveButton = e.target.closest('[data-save-edit]');
       if (saveButton) { saveNoteEdit(saveButton.dataset.saveEdit, saveButton); return; }
       const button = e.target.closest('[data-delete-note]');
-      if (button) deleteNote(button.dataset.deleteNote, button);
+      if (button) {
+        state.pendingDeleteNoteId = button.dataset.deleteNote;
+        showOverlay($('deleteNoteConfirmOverlay'));
+      }
     });
     // Close buttons are handled by the delegated listener at the start of bindEvents.
-    [els.detailOverlay,els.authOverlay,$('logoutConfirmOverlay')].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
+    [els.detailOverlay,els.authOverlay,$('logoutConfirmOverlay'),$('deleteNoteConfirmOverlay')].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
     document.querySelectorAll('.auth-mode').forEach(btn=>btn.addEventListener('click',()=>setAuthMode(btn.dataset.mode)));
     els.authForm.addEventListener('submit',handleAuth);
-    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('searchInput').focus();}if(e.key==='Escape'){hideOverlay(els.detailOverlay);hideOverlay(els.authOverlay);hideOverlay($('logoutConfirmOverlay'));}});
+    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('searchInput').focus();}if(e.key==='Escape'){hideOverlay(els.detailOverlay);hideOverlay(els.authOverlay);hideOverlay($('logoutConfirmOverlay'));hideOverlay($('deleteNoteConfirmOverlay'));}});
   }
 
   async function init() {
