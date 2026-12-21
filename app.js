@@ -64,9 +64,36 @@
   }
 
   async function loadLastScan() {
-  els.lastScan.textContent = 'Chưa có dữ liệu';
-  els.scanStatus.textContent = 'Chưa thiết lập quét tự động';
-}
+    if (!supabase) return;
+    const { data, error } = await supabase.from('scan_state').select('last_run_at,status,accounts_found,pages_scanned,error_message').eq('id',1).maybeSingle();
+    if (error || !data) {
+      els.lastScan.textContent = 'Chưa có dữ liệu';
+      els.scanStatus.textContent = error ? 'Không đọc được trạng thái quét' : 'Chưa có lần quét nào';
+      return;
+    }
+    els.lastScan.textContent = data.last_run_at ? fmtDate(data.last_run_at) : 'Chưa có dữ liệu';
+    const labels = {pending:'Đang chờ quét',running:'Đang quét...',success:`Hoàn tất · ${Number(data.accounts_found||0).toLocaleString('vi-VN')} tài khoản`,error:'Lần quét gần nhất gặp lỗi'};
+    els.scanStatus.textContent = labels[data.status] || 'Chưa có trạng thái';
+    if (data.error_message && data.status === 'error') els.scanStatus.textContent += ': ' + data.error_message;
+  }
+
+  async function runScan() {
+    if (!supabase) { toast('Chưa kết nối Supabase.', true); return; }
+    const btn = $('scanNowBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang quét...'; }
+    els.scanStatus.textContent = 'Đang yêu cầu quét Roblox...';
+    const { data, error } = await supabase.functions.invoke('scan-roblox', { body: {} });
+    if (btn) { btn.disabled = false; btn.innerHTML = '<span>⟳</span> Quét ngay'; }
+    if (error) {
+      toast('Không thể chạy quét: ' + error.message, true);
+      await loadLastScan();
+      return;
+    }
+    if (data?.error) toast(data.error, true);
+    else toast(`Quét hoàn tất: ${Number(data?.accounts_found||0)} tài khoản được ghi nhận.`);
+    await loadAccounts(false);
+    await loadLastScan();
+  }
 
   async function loadAuth() {
     if (!supabase) return;
@@ -147,6 +174,7 @@
     $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
     $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
+    if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
     $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderAccounts();});
     $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';renderAccounts();});
     document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
