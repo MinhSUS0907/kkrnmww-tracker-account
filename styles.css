@@ -36,3 +36,14 @@
 .toolbar-tools .search-box{flex:1;max-width:390px;min-width:190px;}
 @media(max-width:800px){.toolbar-tools{width:100%;flex-wrap:wrap;}.toolbar-tools .search-box{max-width:none;flex-basis:100%;}}
 @media(max-width:520px){.toolbar-tools{gap:7px;}}
+
+/* Improve display-name readability without changing username emphasis */
+.account-name > small:first-of-type{
+  font-size:11px;
+  line-height:1.45;
+  color:#aeb8cc;
+  font-weight:500;
+}
+@media(max-width:520px){
+  .account-name > small:first-of-type{font-size:10px;}
+}
