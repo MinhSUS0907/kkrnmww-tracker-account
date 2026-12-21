@@ -11,7 +11,7 @@
     userAvatar: $('userAvatar'), footerConnection: $('footerConnection'), detailOverlay: $('detailOverlay'), detailContent: $('detailContent'),
     detailTitle: $('detailTitle'), notesList: $('notesList'), detailNoteCount: $('detailNoteCount'), noteComposer: $('noteComposer'),
     loginToNote: $('loginToNote'), noteInput: $('noteInput'), addNoteBtn: $('addNoteBtn'), authOverlay: $('authOverlay'),
-    authForm: $('authForm'), authMessage: $('authMessage'), authSubmit: $('authSubmit'), toast: $('toast')
+    authForm: $('authForm'), authTitle: $('authTitle'), authMessage: $('authMessage'), authSubmit: $('authSubmit'), toast: $('toast')
   };
   const escapeHtml = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtDate = (value) => { if (!value) return 'Chưa rõ'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa rõ' : d.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' }); };
