@@ -234,6 +234,21 @@
   }
 
   function bindEvents() {
+    // Gắn xử lý đóng trước các sự kiện khác để luôn hoạt động kể cả khi phần khác gặp lỗi.
+    document.addEventListener('click', (e) => {
+      const close = e.target.closest('[data-close]');
+      if (close) {
+        e.preventDefault();
+        const target = $(close.dataset.close);
+        if (target) hideOverlay(target);
+      }
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        hideOverlay(els.detailOverlay);
+        hideOverlay(els.authOverlay);
+      }
+    }, true);
     els.authOpenBtn.addEventListener('click',()=>{openAuth('signin');});
     $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
     $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
@@ -244,7 +259,7 @@
     document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
     els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
     els.addNoteBtn.addEventListener('click',addNote);
-    document.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>hideOverlay($(btn.dataset.close))));
+    // Close buttons are handled by the delegated listener at the start of bindEvents.
     [els.detailOverlay,els.authOverlay].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
     document.querySelectorAll('.auth-mode').forEach(btn=>btn.addEventListener('click',()=>setAuthMode(btn.dataset.mode)));
     els.authForm.addEventListener('submit',handleAuth);
