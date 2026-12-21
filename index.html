@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090b13" />
+  <meta name="description" content="KKRNMWW Tracker — cơ sở dữ liệu cộng đồng theo dõi tài khoản Roblox có username chứa kkrnmww." />
+  <title>KKRNMWW Tracker | Roblox Account Database</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="KKRNMWW Tracker trang chủ">
+        <span class="brand-mark">K</span>
+        <span class="brand-copy"><strong>KKRNMWW <i>TRACKER</i></strong><small>ROBLOX ACCOUNT DATABASE</small></span>
+      </a>
+      <div class="top-actions">
+        <span class="system-status"><span class="pulse-dot"></span> COMMUNITY DATABASE</span>
+        <button class="button button-ghost" id="authOpenBtn">Đăng nhập</button>
+        <div class="user-chip hidden" id="userChip"><span class="user-avatar" id="userAvatar">U</span><span id="userEmail"></span><button class="icon-button" id="logoutBtn" title="Đăng xuất">↗</button></div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> ROBLOX COMMUNITY INTELLIGENCE</div>
+          <h1>Track the <span>kkrnmww</span><br>account network.</h1>
+          <p>Cơ sở dữ liệu cộng đồng ghi nhận các username Roblox có chứa <b>kkrnmww</b>. Cùng tìm kiếm, theo dõi và đóng góp ghi chú.</p>
+          <div class="hero-tags"><span>⌁ Shared database</span><span>◈ Community notes</span><span>⟳ Scheduled scan</span></div>
+        </div>
+        <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit-core"><span>K</span></div><span class="orbit-node node-a"></span><span class="orbit-node node-b"></span><span class="orbit-node node-c"></span><div class="orbit-label">TARGET<br><b>KKRNMWW</b></div></div>
+      </section>
+
+      <section class="stats-grid" aria-label="Thống kê">
+        <article class="stat-card"><div class="stat-top"><span>TỔNG TÀI KHOẢN</span><span class="stat-icon violet">◎</span></div><strong id="totalCount">—</strong><small>Đã ghi nhận trong hệ thống</small></article>
+        <article class="stat-card"><div class="stat-top"><span>ĐÃ GHI CHÚ</span><span class="stat-icon cyan">▤</span></div><strong id="notedCount">—</strong><small>Tài khoản có ít nhất một ghi chú</small></article>
+        <article class="stat-card"><div class="stat-top"><span>QUÉT LẦN CUỐI</span><span class="stat-icon green">⟳</span></div><strong class="stat-time" id="lastScan">Chưa có dữ liệu</strong><small id="scanStatus">Chờ kết nối cơ sở dữ liệu</small></article>
+      </section>
+
+      <section class="database-section">
+        <div class="section-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> ACCOUNT EXPLORER</div><h2>Account database<span class="heading-period">.</span></h2><p>Danh sách tài khoản được API Roblox trả về và hệ thống đã lưu.</p></div>
+          <button class="button button-outline" id="refreshBtn"><span>⟳</span> Làm mới</button>
+        </div>
+
+        <div class="database-panel">
+          <div class="toolbar">
+            <div class="tabs" role="tablist" aria-label="Lọc tài khoản">
+              <button class="tab active" data-tab="all" role="tab" aria-selected="true"><span>▦</span> Tất cả tài khoản <b id="allTabCount">0</b></button>
+              <button class="tab" data-tab="noted" role="tab" aria-selected="false"><span>▤</span> Đã ghi chú <b id="notedTabCount">0</b></button>
+            </div>
+            <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Tìm username hoặc User ID..." autocomplete="off"><kbd>⌘ K</kbd></label>
+          </div>
+          <div class="list-meta"><span id="resultsLabel">Đang tải dữ liệu...</span><span class="sort-label">MỚI PHÁT HIỆN TRƯỚC <span>↓</span></span></div>
+          <div id="accountList" class="account-list"><div class="loading-state"><span class="spinner"></span><p>Đang kết nối cơ sở dữ liệu...</p></div></div>
+          <div id="emptyState" class="empty-state hidden"><div class="empty-icon">⌕</div><strong>Chưa tìm thấy tài khoản</strong><p>Thử từ khóa khác hoặc kiểm tra lại sau lần quét tiếp theo.</p></div>
+          <div class="list-footer"><span id="coverageNote">API tìm kiếm Roblox đang ở trạng thái thử nghiệm; danh sách có thể không đầy đủ.</span><button class="text-button" id="clearSearchBtn">Xóa tìm kiếm</button></div>
+        </div>
+      </section>
+
+      <section class="info-strip"><div class="info-icon">ⓘ</div><div><strong>Về độ bao phủ dữ liệu</strong><p>Roblox không cung cấp cam kết rằng API tìm kiếm trả về mọi tài khoản khớp từ khóa. Tracker chỉ ghi nhận những kết quả API trả về; việc quét định kỳ giúp bổ sung kết quả mới nhưng không đảm bảo phát hiện tuyệt đối mọi tài khoản.</p></div></section>
+    </main>
+
+    <footer><div class="footer-brand">KKRNMWW <span>TRACKER</span></div><span>Community-built · Unofficial · Not affiliated with Roblox</span><span id="footerConnection">Chưa kết nối Supabase</span></footer>
+  </div>
+
+  <!-- Account details drawer -->
+  <div class="overlay" id="detailOverlay" aria-hidden="true">
+    <section class="drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="drawer-head"><div><div class="eyebrow">ROBLOX ACCOUNT</div><h3 id="detailTitle">Account details</h3></div><button class="icon-button close-button" data-close="detailOverlay" aria-label="Đóng">×</button></div>
+      <div id="detailContent"></div>
+      <div class="notes-block"><div class="notes-heading"><div><h4>Community notes</h4><p>Ghi chú được chia sẻ với mọi khách truy cập.</p></div><span class="note-count" id="detailNoteCount">0 NOTES</span></div>
+        <div id="notesList" class="notes-list"></div>
+        <div id="noteComposer" class="note-composer"><label for="noteInput">THÊM GHI CHÚ</label><textarea id="noteInput" maxlength="1200" placeholder="Chia sẻ thông tin có căn cứ về tài khoản này..."></textarea><div class="composer-bottom"><span>Tối đa 1.200 ký tự · Không đăng thông tin riêng tư</span><button class="button button-primary" id="addNoteBtn">Đăng ghi chú <span>↗</span></button></div></div>
+        <div id="loginToNote" class="login-prompt hidden"><span>◈</span><div><strong>Đăng nhập để đóng góp</strong><p>Bạn cần đăng nhập để thêm ghi chú vào cơ sở dữ liệu chung.</p></div><button class="button button-outline" id="noteLoginBtn">Đăng nhập</button></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Authentication modal -->
+  <div class="overlay auth-overlay" id="authOverlay" aria-hidden="true">
+    <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="icon-button close-button auth-close" data-close="authOverlay" aria-label="Đóng">×</button>
+      <div class="auth-emblem">K</div><div class="eyebrow centered">COMMUNITY ACCESS</div><h3 id="authTitle">Welcome back.</h3><p class="auth-subtitle">Đăng nhập để đóng góp ghi chú cho cộng đồng.</p>
+      <div class="auth-switch"><button class="auth-mode active" data-mode="signin">Đăng nhập</button><button class="auth-mode" data-mode="signup">Tạo tài khoản</button></div>
+      <form id="authForm"><label for="emailInput">EMAIL</label><input id="emailInput" type="email" placeholder="you@example.com" required autocomplete="email"><label for="passwordInput">MẬT KHẨU</label><input id="passwordInput" type="password" placeholder="Ít nhất 6 ký tự" minlength="6" required autocomplete="current-password"><button type="submit" class="button button-primary auth-submit" id="authSubmit">Đăng nhập <span>↗</span></button></form>
+      <p class="auth-message" id="authMessage" role="status"></p><p class="auth-legal">Không sử dụng mật khẩu Roblox tại đây. Đây là tài khoản riêng của website.</p>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

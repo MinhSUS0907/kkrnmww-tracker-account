@@ -1,0 +1,178 @@
+(() => {
+  const cfg = window.KKRNMWW_CONFIG || {};
+  const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
+  const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+  const state = { accounts: [], activeTab: 'all', search: '', user: null, selected: null, notes: [], authMode: 'signin', channel: null };
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
+    allTabCount: $('allTabCount'), notedTabCount: $('notedTabCount'), resultsLabel: $('resultsLabel'), lastScan: $('lastScan'),
+    scanStatus: $('scanStatus'), authOpenBtn: $('authOpenBtn'), userChip: $('userChip'), userEmail: $('userEmail'),
+    userAvatar: $('userAvatar'), footerConnection: $('footerConnection'), detailOverlay: $('detailOverlay'), detailContent: $('detailContent'),
+    detailTitle: $('detailTitle'), notesList: $('notesList'), detailNoteCount: $('detailNoteCount'), noteComposer: $('noteComposer'),
+    loginToNote: $('loginToNote'), noteInput: $('noteInput'), addNoteBtn: $('addNoteBtn'), authOverlay: $('authOverlay'),
+    authForm: $('authForm'), authMessage: $('authMessage'), authSubmit: $('authSubmit'), toast: $('toast')
+  };
+  const escapeHtml = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtDate = (value) => { if (!value) return 'Chưa rõ'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa rõ' : d.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' }); };
+  function toast(message, error=false) { els.toast.textContent = message; els.toast.classList.toggle('error', error); els.toast.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => els.toast.classList.remove('show'), 3300); }
+  function showOverlay(el) { el.classList.add('open'); el.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
+  function hideOverlay(el) { el.classList.remove('open'); el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) document.body.style.overflow=''; }
+  function initials(name='?') { return String(name).trim().charAt(0).toUpperCase() || '?'; }
+  function noteCount(account) { return Number(account.note_count || 0); }
+
+  function renderAccounts() {
+    const q = state.search.trim().toLowerCase();
+    let filtered = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : true);
+    if (q) filtered = filtered.filter(a => String(a.username).toLowerCase().includes(q) || String(a.roblox_user_id).includes(q));
+    els.totalCount.textContent = state.accounts.length.toLocaleString('vi-VN');
+    const noted = state.accounts.filter(a => noteCount(a) > 0).length;
+    els.notedCount.textContent = noted.toLocaleString('vi-VN');
+    els.allTabCount.textContent = state.accounts.length;
+    els.notedTabCount.textContent = noted;
+    els.resultsLabel.textContent = `${filtered.length} tài khoản hiển thị`;
+    els.emptyState.classList.toggle('hidden', filtered.length !== 0);
+    els.accountList.classList.toggle('hidden', filtered.length === 0);
+    if (!filtered.length) { els.accountList.innerHTML=''; return; }
+    els.accountList.innerHTML = filtered.map(a => {
+      const n = noteCount(a); const name = escapeHtml(a.username); const id = escapeHtml(a.roblox_user_id);
+      return `<article class="account-row">
+        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small></div></div>
+        <div class="account-id"><small>ROBLOX USER ID</small>${id}</div>
+        <div class="account-discovered"><small>PHÁT HIỆN</small>${fmtDate(a.first_seen_at)}</div>
+        <div class="account-actions"><a class="profile-link" href="https://www.roblox.com/users/${encodeURIComponent(a.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Hồ sơ ↗</a><button class="mini-button" data-open-account="${id}">Chi tiết</button></div>
+      </article>`;
+    }).join('');
+  }
+
+  async function loadAccounts(showLoading=true) {
+    if (!supabase) {
+      els.footerConnection.textContent = 'Chưa cấu hình Supabase';
+      els.scanStatus.textContent = 'Cần kết nối Supabase';
+      els.accountList.innerHTML = `<div class="loading-state"><div style="font-size:25px;color:#a58aff;margin-bottom:8px">◈</div><strong>Website đã sẵn sàng phần giao diện</strong><p>Thêm URL và publishable key của Supabase trong file config.js để tải dữ liệu thật.</p></div>`;
+      els.resultsLabel.textContent = 'Chưa kết nối cơ sở dữ liệu';
+      els.emptyState.classList.add('hidden');
+      return;
+    }
+    if (showLoading) els.accountList.innerHTML = '<div class="loading-state"><span class="spinner"></span><p>Đang tải tài khoản...</p></div>';
+    const { data, error } = await supabase.from('roblox_accounts').select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(count)').order('first_seen_at',{ascending:false}).limit(1000);
+    if (error) { els.accountList.innerHTML = `<div class="loading-state">Không tải được dữ liệu: ${escapeHtml(error.message)}</div>`; toast('Không thể tải dữ liệu. Kiểm tra cấu hình Supabase.', true); return; }
+    state.accounts = (data || []).map(a => ({...a, note_count: Array.isArray(a.account_notes) && a.account_notes[0] ? a.account_notes[0].count : 0}));
+    renderAccounts();
+    els.footerConnection.textContent = 'Đã kết nối Supabase';
+    await loadLastScan();
+  }
+
+  async function loadLastScan() {
+    if (!supabase) return;
+    const { data } = await supabase.from('scan_state').select('last_run').eq('id',1).maybeSingle();
+    if (data?.last_run) { els.lastScan.textContent = fmtDate(data.last_run); els.scanStatus.textContent = 'Lần chạy tự động gần nhất'; }
+    else { els.lastScan.textContent = 'Chưa chạy'; els.scanStatus.textContent = 'Đợi chu kỳ quét đầu tiên'; }
+  }
+
+  async function loadAuth() {
+    if (!supabase) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    setUser(session?.user || null);
+    supabase.auth.onAuthStateChange((_event, sessionNow) => setUser(sessionNow?.user || null));
+  }
+  function setUser(user) {
+    state.user = user;
+    els.authOpenBtn.classList.toggle('hidden', !!user);
+    els.userChip.classList.toggle('hidden', !user);
+    els.userEmail.textContent = user ? `Member-${user.id.slice(0,5)}` : '';
+    els.userAvatar.textContent = initials(user?.email || 'U');
+    els.noteComposer.classList.toggle('hidden', !user);
+    els.loginToNote.classList.toggle('hidden', !!user);
+  }
+
+  async function openAccount(userId) {
+    const account = state.accounts.find(a => String(a.roblox_user_id) === String(userId));
+    if (!account) return;
+    state.selected = account;
+    els.detailTitle.textContent = account.username;
+    const created = account.roblox_created_at ? fmtDate(account.roblox_created_at) : 'API tìm kiếm không cung cấp';
+    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong>${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a>`;
+    els.noteInput.value = '';
+    els.notesList.innerHTML = '<div class="no-notes">Đang tải ghi chú...</div>';
+    showOverlay(els.detailOverlay);
+    await loadNotes(account.roblox_user_id);
+  }
+
+  async function loadNotes(userId) {
+    if (!supabase) { els.notesList.innerHTML='<div class="no-notes">Kết nối Supabase để xem ghi chú.</div>'; return; }
+    const { data, error } = await supabase.from('account_notes').select('id, body, created_by, created_at').eq('roblox_user_id',userId).order('created_at',{ascending:false}).limit(100);
+    if (error) { els.notesList.innerHTML='<div class="no-notes">Không thể tải ghi chú.</div>'; return; }
+    state.notes = data || [];
+    els.detailNoteCount.textContent = `${state.notes.length} NOTES`;
+    els.notesList.innerHTML = state.notes.length ? state.notes.map(n => `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(n.created_by ? `Member-${String(n.created_by).slice(0,5)}` : 'Community member')}</span><span class="note-date">${fmtDate(n.created_at)}</span></div><div class="note-body">${escapeHtml(n.body)}</div></article>`).join('') : '<div class="no-notes">Chưa có ghi chú. Hãy là người đóng góp đầu tiên.</div>';
+  }
+
+  async function addNote() {
+    if (!supabase || !state.user || !state.selected) return;
+    const body = els.noteInput.value.trim();
+    if (body.length < 3) { toast('Ghi chú cần ít nhất 3 ký tự.', true); return; }
+    els.addNoteBtn.disabled = true; els.addNoteBtn.textContent = 'Đang đăng...';
+    const { error } = await supabase.from('account_notes').insert({ roblox_user_id: state.selected.roblox_user_id, created_by: state.user.id, body });
+    els.addNoteBtn.disabled = false; els.addNoteBtn.innerHTML = 'Đăng ghi chú <span>↗</span>';
+    if (error) { toast(`Không đăng được ghi chú: ${error.message}`, true); return; }
+    els.noteInput.value = '';
+    toast('Đã thêm ghi chú vào cơ sở dữ liệu chung.');
+    await loadNotes(state.selected.roblox_user_id);
+    await loadAccounts(false);
+    state.selected = state.accounts.find(a => String(a.roblox_user_id) === String(state.selected.roblox_user_id)) || state.selected;
+  }
+
+  function openAuth(mode='signin') { setAuthMode(mode); els.authMessage.textContent=''; showOverlay(els.authOverlay); }
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    document.querySelectorAll('.auth-mode').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    els.authTitle.textContent = mode === 'signin' ? 'Welcome back.' : 'Join the network.';
+    els.authSubmit.innerHTML = mode === 'signin' ? 'Đăng nhập <span>↗</span>' : 'Tạo tài khoản <span>↗</span>';
+    $('passwordInput').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
+  }
+  async function handleAuth(e) {
+    e.preventDefault();
+    if (!supabase) { els.authMessage.textContent='Cần cấu hình Supabase trước.'; return; }
+    const email = $('emailInput').value.trim(); const password = $('passwordInput').value;
+    els.authSubmit.disabled=true; els.authMessage.textContent='Đang xử lý...';
+    const result = state.authMode === 'signin' ? await supabase.auth.signInWithPassword({email,password}) : await supabase.auth.signUp({email,password});
+    els.authSubmit.disabled=false;
+    if (result.error) { els.authMessage.textContent=result.error.message; els.authMessage.style.color='#ff91a5'; return; }
+    els.authMessage.style.color='#75dcb1';
+    if (state.authMode === 'signup' && !result.data.session) { els.authMessage.textContent='Đã tạo tài khoản. Kiểm tra email để xác nhận rồi đăng nhập.'; }
+    else { els.authMessage.textContent='Đăng nhập thành công.'; setTimeout(()=>hideOverlay(els.authOverlay),600); }
+  }
+
+  function bindEvents() {
+    els.authOpenBtn.addEventListener('click',()=>openAuth('signin'));
+    $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
+    $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
+    $('refreshBtn').addEventListener('click',()=>loadAccounts());
+    $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderAccounts();});
+    $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';renderAccounts();});
+    document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
+    els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
+    els.addNoteBtn.addEventListener('click',addNote);
+    document.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>hideOverlay($(btn.dataset.close))));
+    [els.detailOverlay,els.authOverlay].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
+    document.querySelectorAll('.auth-mode').forEach(btn=>btn.addEventListener('click',()=>setAuthMode(btn.dataset.mode)));
+    els.authForm.addEventListener('submit',handleAuth);
+    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('searchInput').focus();}if(e.key==='Escape'){hideOverlay(els.detailOverlay);hideOverlay(els.authOverlay);}});
+  }
+
+  async function init() {
+    bindEvents();
+    if (!supabase) { await loadAccounts(); setUser(null); return; }
+    await loadAuth();
+    await loadAccounts();
+    // Cập nhật trạng thái tài khoản và ghi chú khi cộng đồng có thay đổi.
+    state.channel = supabase.channel('kk-rn-mww-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'roblox_accounts'},()=>loadAccounts(false))
+      .on('postgres_changes',{event:'*',schema:'public',table:'account_notes'},async(payload)=>{
+        await loadAccounts(false);
+        if (state.selected && (!payload.new?.roblox_user_id || String(payload.new.roblox_user_id)===String(state.selected.roblox_user_id))) await loadNotes(state.selected.roblox_user_id);
+      }).subscribe();
+  }
+  init();
+})();
