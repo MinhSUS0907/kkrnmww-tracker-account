@@ -34,7 +34,7 @@
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
     els.allTabCount.textContent = state.accounts.length;
     els.notedTabCount.textContent = noted;
-    els.resultsLabel.textContent = `${state.accounts.length} đã ghi nhận · `NaN tài khoản hiển thị`;
+    els.resultsLabel.textContent = `${state.accounts.length} đã ghi nhận · ${filtered.length} tài khoản hiển thị`;
     els.emptyState.classList.toggle('hidden', filtered.length !== 0);
     els.accountList.classList.toggle('hidden', filtered.length === 0);
     if (!filtered.length) { els.accountList.innerHTML=''; return; }
