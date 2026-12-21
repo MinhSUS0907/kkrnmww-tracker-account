@@ -14,6 +14,7 @@
     authForm: $('authForm'), authTitle: $('authTitle'), authMessage: $('authMessage'), authSubmit: $('authSubmit'), toast: $('toast')
   };
   const escapeHtml = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const withTimeout = (promise, ms, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' quá thời gian chờ (' + Math.round(ms/1000) + ' giây).')), ms))]);
   const fmtDate = (value) => { if (!value) return 'Chưa rõ'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa rõ' : d.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' }); };
   const fmtCreatedDate = (value) => { if (!value) return 'Chưa có dữ liệu'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa có dữ liệu' : d.toLocaleDateString('vi-VN', { timeZone:'UTC', day:'2-digit', month:'2-digit', year:'numeric' }); };
   function toast(message, error=false) { els.toast.textContent = message; els.toast.classList.toggle('error', error); els.toast.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => els.toast.classList.remove('show'), 3300); }
@@ -123,11 +124,23 @@
     const pageSize = 1000;
     let offset = 0;
     while (true) {
-      const { data, error } = await supabase.from('roblox_accounts')
-        .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(id, body, created_by, created_at)')
-        .order('first_seen_at',{ascending:false})
-        .order('created_at',{ascending:false, foreignTable:'account_notes'})
-        .range(offset, offset + pageSize - 1);
+      let response;
+      try {
+        response = await withTimeout(
+          supabase.from('roblox_accounts')
+            .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(id, body, created_by, created_at)')
+            .order('first_seen_at',{ascending:false})
+            .order('created_at',{ascending:false, foreignTable:'account_notes'})
+            .range(offset, offset + pageSize - 1),
+          15000,
+          'Tải danh sách tài khoản'
+        );
+      } catch (requestError) {
+        els.accountList.innerHTML = `<div class="loading-state">Không tải được dữ liệu: ${escapeHtml(requestError.message)}<p>Kiểm tra kết nối mạng hoặc Supabase rồi nhấn tải lại trang.</p></div>`;
+        toast('Kết nối Supabase bị treo hoặc quá chậm.', true);
+        return;
+      }
+      const { data, error } = response;
       if (error) {
         els.accountList.innerHTML = `<div class="loading-state">Không tải được dữ liệu: ${escapeHtml(error.message)}</div>`;
         toast('Không thể tải dữ liệu. Kiểm tra cấu hình Supabase.', true);
@@ -199,7 +212,7 @@
   async function loadAuth() {
     if (!supabase) return;
     try {
-      const { data, error } = await supabase.auth.getSession();
+      const { data, error } = await withTimeout(supabase.auth.getSession(), 8000, 'Kiểm tra đăng nhập');
       if (error) throw error;
       setUser(data?.session?.user || null);
     } catch (error) {
