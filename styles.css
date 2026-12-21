@@ -47,3 +47,10 @@
 @media(max-width:520px){
   .account-name > small:first-of-type{font-size:10px;}
 }
+
+/* Signup display-name field and profile label */
+.signup-name-field{margin-bottom:2px;}
+.signup-name-field input{width:100%;height:41px;background:#090e18;border:1px solid #303a53;border-radius:8px;padding:0 11px;color:#eff0f7;font-size:11px;outline:0;}
+.signup-name-field input:focus{border-color:#8d70f2;box-shadow:0 0 0 3px #8d70f21c;}
+#userEmail{display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;}
+@media(max-width:520px){#userEmail{max-width:105px;}}
