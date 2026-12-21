@@ -65,3 +65,15 @@
 .note-edit-cancel{color:#aab4c7;}
 .note-edit-save{background:#6543c5;border-color:#8d70f2;color:white;padding:6px 11px;}
 .note-edit-save:disabled{opacity:.55;cursor:wait;}
+
+
+/* Improved readability for note metadata and actions */
+.note-item-head{align-items:center;gap:12px;flex-wrap:wrap}
+.note-meta{gap:12px;flex-wrap:wrap}
+.note-date{font-size:12px;font-weight:600;color:#aeb9cf;line-height:1.5}
+.note-edit,.note-delete{font-size:12px;font-weight:700;padding:5px 9px;line-height:1.4;border-radius:6px}
+.note-edit{border:1px solid #514477;background:#1b2033;color:#d7caff}
+.note-delete{border:1px solid #573744;background:#261923;color:#ffacbb}
+.note-edit:hover{border-color:#a78bfa;color:#fff}
+.note-delete:hover{border-color:#e28b9b;color:#ffd3dc;text-decoration:none}
+@media(max-width:520px){.note-item-head{align-items:flex-start}.note-meta{gap:8px}.note-date{font-size:11px}.note-edit,.note-delete{font-size:12px;padding:5px 8px}}
