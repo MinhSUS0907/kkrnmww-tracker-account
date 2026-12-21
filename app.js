@@ -102,34 +102,6 @@
   }
 
 
-  function exportAccountsCsv() {
-    const q = state.search.trim().toLowerCase();
-    let rows = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : true);
-    if (q) rows = rows.filter(a =>
-      String(a.username || '').toLowerCase().includes(q) ||
-      String(a.display_name || '').toLowerCase().includes(q) ||
-      String(a.roblox_user_id).includes(q) ||
-      (Array.isArray(a.account_notes) && a.account_notes.some(n => String(n.body || '').toLowerCase().includes(q)))
-    );
-    if (!rows.length) { toast('Không có dữ liệu phù hợp để xuất.', true); return; }
-    const cell = value => '"' + String(value ?? '').replace(/"/g, '""').replace(/[\\r\\n]+/g, ' ') + '"';
-    const header = ['Username','Display Name','Roblox User ID','Ngày phát hiện','Ngày tạo Roblox','Số ghi chú','Ghi chú mới nhất'];
-    const lines = [header, ...rows.map(a => [
-      a.username, a.display_name, a.roblox_user_id, a.first_seen_at, a.roblox_created_at,
-      noteCount(a), a.account_notes?.[0]?.body || ''
-    ])].map(row => row.map(cell).join(','));
-    const blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'kkrnmww-tracker-' + new Date().toISOString().slice(0,10) + '.csv';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    toast('Đã xuất ' + rows.length + ' tài khoản thành CSV.');
-  }
-
   async function loadAccounts(showLoading=true) {
     if (!supabase) {
       els.footerConnection.textContent = 'Chưa cấu hình Supabase';
@@ -435,7 +407,6 @@
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
     $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.currentPage=1;renderAccounts();});
     $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;state.currentPage=1;renderAccounts();});
-    $('exportBtn').addEventListener('click',exportAccountsCsv);
     $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';state.currentPage=1;renderAccounts();});
     document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;state.currentPage=1;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
     els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
