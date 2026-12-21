@@ -2,7 +2,7 @@
   const cfg = window.KKRNMWW_CONFIG || {};
   const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
   const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
-  const state = { accounts: [], activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], authMode: 'signin', channel: null };
+  const state = { accounts: [], activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], editingNoteId: null, authMode: 'signin', channel: null };
   const $ = (id) => document.getElementById(id);
   const els = {
     accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
@@ -275,9 +275,44 @@
     syncNoteComposer();
     els.detailNoteCount.textContent = `${state.notes.length} NOTES`;
     els.notesList.innerHTML = state.notes.length ? state.notes.map(n => {
-      const canDelete = !!state.user && String(n.created_by) === String(state.user.id);
-      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(noteAuthorName(n))}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${canDelete ? `<button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div><div class="note-body">${escapeHtml(n.body)}</div></article>`;
+      const isOwner = !!state.user && String(n.created_by) === String(state.user.id);
+      const isEditing = isOwner && state.editingNoteId === n.id;
+      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(noteAuthorName(n))}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${isOwner && !isEditing ? `<button type="button" class="note-edit" data-edit-note="${escapeHtml(n.id)}" aria-label="Chỉnh sửa ghi chú">Sửa</button><button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div>${isEditing ? `<div class="note-edit-form"><textarea class="note-edit-input" data-note-editor="${escapeHtml(n.id)}" maxlength="2000">${escapeHtml(n.body)}</textarea><div class="note-edit-actions"><button type="button" class="note-edit-cancel" data-cancel-edit="${escapeHtml(n.id)}">Hủy</button><button type="button" class="note-edit-save" data-save-edit="${escapeHtml(n.id)}">Lưu thay đổi</button></div></div>` : `<div class="note-body">${escapeHtml(n.body)}</div>`}</article>`;
     }).join('') : '<div class="no-notes">Chưa có ghi chú. Hãy là người đóng góp đầu tiên.</div>';
+  }
+
+  async function saveNoteEdit(noteId, button) {
+    if (!supabase || !state.user || !noteId) return;
+    const note = state.notes.find(n => String(n.id) === String(noteId));
+    if (!note || String(note.created_by) !== String(state.user.id)) {
+      toast('Bạn chỉ có thể chỉnh sửa ghi chú do mình đăng.', true);
+      return;
+    }
+    const editor = els.notesList.querySelector(`[data-note-editor="${CSS.escape(String(noteId))}"]`);
+    const body = editor?.value.trim() || '';
+    if (body.length < 3 || body.length > 2000) {
+      toast('Ghi chú cần từ 3 đến 2000 ký tự.', true);
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Đang lưu...';
+    const { data, error } = await supabase.from('account_notes')
+      .update({ body })
+      .eq('id', noteId)
+      .eq('created_by', state.user.id)
+      .select('id, body, created_by, created_at')
+      .maybeSingle();
+    if (error || !data) {
+      button.disabled = false;
+      button.textContent = 'Lưu thay đổi';
+      toast(error ? 'Không thể lưu chỉnh sửa: ' + error.message : 'Bạn chỉ có thể chỉnh sửa ghi chú do mình đăng.', true);
+      return;
+    }
+    state.editingNoteId = null;
+    toast('Đã cập nhật ghi chú.');
+    await loadNotes(state.selected.roblox_user_id);
+    await loadAccounts(false);
+    state.selected = state.accounts.find(x => String(x.roblox_user_id) === String(state.selected.roblox_user_id)) || state.selected;
   }
 
   async function deleteNote(noteId, button) {
@@ -444,6 +479,24 @@
     });
     els.addNoteBtn.addEventListener('click',addNote);
     els.notesList.addEventListener('click', e => {
+      const editButton = e.target.closest('[data-edit-note]');
+      if (editButton) {
+        state.editingNoteId = editButton.dataset.editNote;
+        const note = state.notes.find(n => String(n.id) === String(state.editingNoteId));
+        if (note) {
+          const owner = !!state.user && String(note.created_by) === String(state.user.id);
+          if (owner) loadNotes(state.selected.roblox_user_id);
+        }
+        return;
+      }
+      const cancelButton = e.target.closest('[data-cancel-edit]');
+      if (cancelButton) {
+        state.editingNoteId = null;
+        loadNotes(state.selected.roblox_user_id);
+        return;
+      }
+      const saveButton = e.target.closest('[data-save-edit]');
+      if (saveButton) { saveNoteEdit(saveButton.dataset.saveEdit, saveButton); return; }
       const button = e.target.closest('[data-delete-note]');
       if (button) deleteNote(button.dataset.deleteNote, button);
     });
