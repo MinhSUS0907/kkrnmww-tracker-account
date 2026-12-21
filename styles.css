@@ -34,9 +34,5 @@
 /* Tracker 2.0 — searchable and sortable account explorer */
 .toolbar-tools{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0;flex:1;}
 .toolbar-tools .search-box{flex:1;max-width:390px;min-width:190px;}
-.sort-control{display:flex;flex-direction:column;gap:4px;min-width:142px;}
-.sort-control>span{font-size:7px;letter-spacing:.12em;color:#77839a;font-weight:700;}
-.sort-control select{height:38px;padding:0 28px 0 10px;border:1px solid #2b344a;border-radius:9px;background:#0b101a;color:#dce1ee;font-size:10px;outline:0;}
-.sort-control select:focus{border-color:#9274f4;box-shadow:0 0 0 3px #8d70f21c;}
-@media(max-width:800px){.toolbar-tools{width:100%;flex-wrap:wrap;}.toolbar-tools .search-box{max-width:none;flex-basis:100%;}.sort-control{flex:1;}}
-@media(max-width:520px){.toolbar-tools{gap:7px;}.sort-control{min-width:0;}.sort-control select{width:100%;font-size:9px;}}
+@media(max-width:800px){.toolbar-tools{width:100%;flex-wrap:wrap;}.toolbar-tools .search-box{max-width:none;flex-basis:100%;}}
+@media(max-width:520px){.toolbar-tools{gap:7px;}}
