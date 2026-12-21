@@ -474,7 +474,25 @@
     }, true);
     els.authOpenBtn.addEventListener('click',()=>{openAuth('signin');});
     $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
-    $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
+    $('logoutBtn').addEventListener('click',()=>{showOverlay($('logoutConfirmOverlay'));});
+    $('cancelLogoutBtn').addEventListener('click',()=>hideOverlay($('logoutConfirmOverlay')));
+    $('confirmLogoutBtn').addEventListener('click',async()=>{
+      const button=$('confirmLogoutBtn');
+      if(!supabase){toast('Không thể kết nối xác thực. Vui lòng thử lại.',true);return;}
+      button.disabled=true;
+      button.textContent='Đang đăng xuất...';
+      try {
+        const {error}=await supabase.auth.signOut();
+        if(error) throw error;
+        hideOverlay($('logoutConfirmOverlay'));
+        toast('Đã đăng xuất.');
+      } catch(error) {
+        toast(error.message || 'Không thể đăng xuất. Vui lòng thử lại.',true);
+      } finally {
+        button.disabled=false;
+        button.textContent='Đăng xuất';
+      }
+    });
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
     $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.currentPage=1;renderAccounts();});
@@ -514,10 +532,10 @@
       if (button) deleteNote(button.dataset.deleteNote, button);
     });
     // Close buttons are handled by the delegated listener at the start of bindEvents.
-    [els.detailOverlay,els.authOverlay].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
+    [els.detailOverlay,els.authOverlay,$('logoutConfirmOverlay')].forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)hideOverlay(overlay);}));
     document.querySelectorAll('.auth-mode').forEach(btn=>btn.addEventListener('click',()=>setAuthMode(btn.dataset.mode)));
     els.authForm.addEventListener('submit',handleAuth);
-    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('searchInput').focus();}if(e.key==='Escape'){hideOverlay(els.detailOverlay);hideOverlay(els.authOverlay);}});
+    document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('searchInput').focus();}if(e.key==='Escape'){hideOverlay(els.detailOverlay);hideOverlay(els.authOverlay);hideOverlay($('logoutConfirmOverlay'));}});
   }
 
   async function init() {
