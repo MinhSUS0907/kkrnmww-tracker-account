@@ -63,7 +63,7 @@
     await loadLastScan();
   }
 
-  async function async function loadLastScan() {
+  async function loadLastScan() {
   els.lastScan.textContent = 'Chưa có dữ liệu';
   els.scanStatus.textContent = 'Chưa thiết lập quét tự động';
 }
