@@ -21,6 +21,15 @@
   function hideOverlay(el) { el.classList.remove('open'); el.style.display='none'; el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) { document.body.style.overflow=''; if (window.location.hash === '#' + el.id) history.replaceState(null, '', window.location.pathname + window.location.search); } }
   function initials(name='?') { return String(name).trim().charAt(0).toUpperCase() || '?'; }
   function noteCount(account) { return Number(account.note_count || 0); }
+  function getDisplayName(user) {
+    const metadata = user?.user_metadata || {};
+    const name = String(metadata.display_name || metadata.full_name || metadata.name || '').trim();
+    return name || (user?.id ? 'Member-' + String(user.id).slice(0,5) : 'Community member');
+  }
+  function noteAuthorName(note) {
+    if (state.user && String(note.created_by) === String(state.user.id)) return getDisplayName(state.user);
+    return note.created_by ? 'Member-' + String(note.created_by).slice(0,5) : 'Community member';
+  }
 
   function renderPagination(totalPages) {
     const pagination = $('pagination');
@@ -212,8 +221,9 @@
     state.user = user;
     els.authOpenBtn.classList.toggle('hidden', !!user);
     els.userChip.classList.toggle('hidden', !user);
-    els.userEmail.textContent = user ? `Member-${user.id.slice(0,5)}` : '';
-    els.userAvatar.textContent = initials(user?.email || 'U');
+    const displayName = user ? getDisplayName(user) : '';
+    els.userEmail.textContent = displayName;
+    els.userAvatar.textContent = initials(displayName || 'U');
     syncNoteComposer();
   }
 
@@ -266,7 +276,7 @@
     els.detailNoteCount.textContent = `${state.notes.length} NOTES`;
     els.notesList.innerHTML = state.notes.length ? state.notes.map(n => {
       const canDelete = !!state.user && String(n.created_by) === String(state.user.id);
-      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(n.created_by ? `Member-${String(n.created_by).slice(0,5)}` : 'Community member')}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${canDelete ? `<button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div><div class="note-body">${escapeHtml(n.body)}</div></article>`;
+      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(noteAuthorName(n))}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${canDelete ? `<button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div><div class="note-body">${escapeHtml(n.body)}</div></article>`;
     }).join('') : '<div class="no-notes">Chưa có ghi chú. Hãy là người đóng góp đầu tiên.</div>';
   }
 
@@ -323,25 +333,41 @@
     els.authTitle.textContent = mode === 'signin' ? 'Welcome back.' : 'Join the network.';
     els.authSubmit.innerHTML = mode === 'signin' ? 'Đăng nhập <span>↗</span>' : 'Tạo tài khoản <span>↗</span>';
     $('passwordInput').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
+    const nameField = $('signupNameField');
+    const nameInput = $('displayNameInput');
+    if (nameField) nameField.classList.toggle('hidden', mode !== 'signup');
+    if (nameInput) {
+      nameInput.required = mode === 'signup';
+      if (mode === 'signin') nameInput.value = '';
+    }
   }
   async function handleAuth(e) {
     e.preventDefault();
     if (!supabase) { els.authMessage.textContent='Chưa kết nối được Supabase. Kiểm tra config.js.'; els.authMessage.style.color='#ff91a5'; return; }
     const email = $('emailInput').value.trim().toLowerCase();
     const password = $('passwordInput').value;
+    const displayName = $('displayNameInput').value.trim();
     if (!email || password.length < 6) {
       els.authMessage.textContent='Vui lòng nhập email hợp lệ và mật khẩu ít nhất 6 ký tự.';
       els.authMessage.style.color='#ff91a5';
       return;
     }
     const mode = state.authMode;
+    if (mode === 'signup' && (displayName.length < 2 || displayName.length > 32)) {
+      els.authMessage.textContent = 'Tên hiển thị cần từ 2 đến 32 ký tự.';
+      els.authMessage.style.color = '#ff91a5';
+      return;
+    }
     els.authSubmit.disabled = true;
     els.authMessage.textContent = mode === 'signup' ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...';
     els.authMessage.style.color = '';
     try {
       const result = mode === 'signin'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: 'https://minhsus0907.github.io/kkrnmww-tracker-account/' } });
+        : await supabase.auth.signUp({ email, password, options: {
+            data: { display_name: displayName },
+            emailRedirectTo: 'https://minhsus0907.github.io/kkrnmww-tracker-account/'
+          } });
       if (result.error) throw result.error;
 
       // Supabase có thể trả về user với identities rỗng khi email đã tồn tại
