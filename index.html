@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script defer src="app.js"></script>
+  <script src="config.js?v=20261221-2"></script>
+  <script defer src="app.js?v=20261221-2"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -24,7 +24,7 @@
       </a>
       <div class="top-actions">
         <span class="system-status"><span class="pulse-dot"></span> COMMUNITY DATABASE</span>
-        <button class="button button-ghost" id="authOpenBtn">Đăng nhập</button>
+        <button type="button" class="button button-ghost" id="authOpenBtn" onclick="document.getElementById('authOverlay').classList.add('open');document.getElementById('authOverlay').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';">Đăng nhập</button>
         <div class="user-chip hidden" id="userChip"><span class="user-avatar" id="userAvatar">U</span><span id="userEmail"></span><button class="icon-button" id="logoutBtn" title="Đăng xuất">↗</button></div>
       </div>
     </header>
@@ -81,7 +81,7 @@
       <div class="notes-block"><div class="notes-heading"><div><h4>Community notes</h4><p>Ghi chú được chia sẻ với mọi khách truy cập.</p></div><span class="note-count" id="detailNoteCount">0 NOTES</span></div>
         <div id="notesList" class="notes-list"></div>
         <div id="noteComposer" class="note-composer"><label for="noteInput">THÊM GHI CHÚ</label><textarea id="noteInput" maxlength="1200" placeholder="Chia sẻ thông tin có căn cứ về tài khoản này..."></textarea><div class="composer-bottom"><span>Tối đa 1.200 ký tự · Không đăng thông tin riêng tư</span><button class="button button-primary" id="addNoteBtn">Đăng ghi chú <span>↗</span></button></div></div>
-        <div id="loginToNote" class="login-prompt hidden"><span>◈</span><div><strong>Đăng nhập để đóng góp</strong><p>Bạn cần đăng nhập để thêm ghi chú vào cơ sở dữ liệu chung.</p></div><button class="button button-outline" id="noteLoginBtn">Đăng nhập</button></div>
+        <div id="loginToNote" class="login-prompt hidden"><span>◈</span><div><strong>Đăng nhập để đóng góp</strong><p>Bạn cần đăng nhập để thêm ghi chú vào cơ sở dữ liệu chung.</p></div><button type="button" class="button button-outline" id="noteLoginBtn" onclick="document.getElementById('detailOverlay').classList.remove('open');document.getElementById('authOverlay').classList.add('open');document.getElementById('authOverlay').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';">Đăng nhập</button></div>
       </div>
     </section>
   </div>
