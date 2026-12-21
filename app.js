@@ -89,8 +89,13 @@
       await loadLastScan();
       return;
     }
-    if (data?.error) toast(data.error, true);
-    else toast(`Quét hoàn tất: ${Number(data?.accounts_found||0)} tài khoản được ghi nhận.`);
+    if (data?.cooldown) {
+      toast(data.message || 'Bạn cần chờ ít nhất 25 phút giữa hai lần quét.', true);
+    } else if (data?.error) {
+      toast(data.error, true);
+    } else {
+      toast(`Quét hoàn tất: ${Number(data?.matching_accounts ?? data?.accounts_found ?? 0)} tài khoản được ghi nhận.`);
+    }
     await loadAccounts(false);
     await loadLastScan();
   }
