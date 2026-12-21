@@ -55,9 +55,24 @@
       return;
     }
     if (showLoading) els.accountList.innerHTML = '<div class="loading-state"><span class="spinner"></span><p>Đang tải tài khoản...</p></div>';
-    const { data, error } = await supabase.from('roblox_accounts').select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(count)').order('first_seen_at',{ascending:false}).limit(1000);
-    if (error) { els.accountList.innerHTML = `<div class="loading-state">Không tải được dữ liệu: ${escapeHtml(error.message)}</div>`; toast('Không thể tải dữ liệu. Kiểm tra cấu hình Supabase.', true); return; }
-    state.accounts = (data || []).map(a => ({...a, note_count: Array.isArray(a.account_notes) && a.account_notes[0] ? a.account_notes[0].count : 0}));
+    const allRows = [];
+    const pageSize = 1000;
+    let offset = 0;
+    while (true) {
+      const { data, error } = await supabase.from('roblox_accounts')
+        .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(count)')
+        .order('first_seen_at',{ascending:false})
+        .range(offset, offset + pageSize - 1);
+      if (error) {
+        els.accountList.innerHTML = `<div class="loading-state">Không tải được dữ liệu: ${escapeHtml(error.message)}</div>`;
+        toast('Không thể tải dữ liệu. Kiểm tra cấu hình Supabase.', true);
+        return;
+      }
+      allRows.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+      offset += pageSize;
+    }
+    state.accounts = allRows.map(a => ({...a, note_count: Array.isArray(a.account_notes) && a.account_notes[0] ? a.account_notes[0].count : 0}));
     renderAccounts();
     els.footerConnection.textContent = 'Đã kết nối Supabase';
     await loadLastScan();
@@ -74,7 +89,7 @@
     els.lastScan.textContent = data.last_run_at ? fmtDate(data.last_run_at) : 'Chưa có dữ liệu';
     const labels = {pending:'Đang chờ quét',running:'Đang quét...',success:`Hoàn tất · ${Number(data.accounts_found||0).toLocaleString('vi-VN')} tài khoản`,error:'Lần quét gần nhất gặp lỗi'};
     els.scanStatus.textContent = labels[data.status] || 'Chưa có trạng thái';
-    if (data.error_message && data.status === 'error') els.scanStatus.textContent += ': ' + data.error_message;
+    if (data.error_message) els.scanStatus.textContent += ' · ' + data.error_message;
   }
 
   async function runScan() {
@@ -94,7 +109,10 @@
     } else if (data?.error) {
       toast(data.error, true);
     } else {
-      toast(`Quét hoàn tất: ${Number(data?.matching_accounts ?? data?.accounts_found ?? 0)} tài khoản được ghi nhận.`);
+      toast(data?.message
+        ? `Quét xong: ${Number(data?.matching_accounts ?? 0)} tài khoản, ${Number(data?.pages_scanned ?? 0)} trang. ${data.message}`
+        : `Quét hoàn tất: ${Number(data?.matching_accounts ?? data?.accounts_found ?? 0)} tài khoản được ghi nhận.`,
+        data?.complete === false);
     }
     await loadAccounts(false);
     await loadLastScan();
