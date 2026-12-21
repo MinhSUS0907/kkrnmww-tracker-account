@@ -342,11 +342,12 @@
       button.disabled = false;
       button.textContent = 'Xóa';
       toast(error ? `Không xóa được ghi chú: ${error.message}` : 'Bạn chỉ có thể xóa ghi chú do mình đăng.', true);
-      return;
+      return false;
     }
     toast('Đã xóa ghi chú.');
     if (state.selected) await loadNotes(state.selected.roblox_user_id);
     await loadAccounts(false);
+    return true;
   }
 
   async function addNote() {
@@ -485,8 +486,8 @@
       confirmButton.disabled=true;
       confirmButton.textContent='Đang xóa...';
       try {
-        await deleteNote(noteId,noteButton);
-        if(!noteButton.isConnected || !noteButton.disabled) {
+        const deleted=await deleteNote(noteId,noteButton);
+        if(deleted) {
           hideOverlay($('deleteNoteConfirmOverlay'));
           state.pendingDeleteNoteId=null;
         }
