@@ -15,6 +15,7 @@
   };
   const escapeHtml = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtDate = (value) => { if (!value) return 'Chưa rõ'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa rõ' : d.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' }); };
+  const fmtCreatedDate = (value) => { if (!value) return 'Chưa có dữ liệu'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa có dữ liệu' : d.toLocaleDateString('vi-VN', { timeZone:'UTC', day:'2-digit', month:'2-digit', year:'numeric' }); };
   function toast(message, error=false) { els.toast.textContent = message; els.toast.classList.toggle('error', error); els.toast.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => els.toast.classList.remove('show'), 3300); }
   function showOverlay(el) { el.style.display=''; el.classList.add('open'); el.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
   function hideOverlay(el) { el.classList.remove('open'); el.style.display='none'; el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) { document.body.style.overflow=''; if (window.location.hash === '#' + el.id) history.replaceState(null, '', window.location.pathname + window.location.search); } }
@@ -222,12 +223,32 @@
     if (!account) return;
     state.selected = account;
     els.detailTitle.textContent = account.username;
-    const created = account.roblox_created_at ? fmtDate(account.roblox_created_at) : 'API tìm kiếm không cung cấp';
-    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong>${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a>`;
+    const created = account.roblox_created_at ? fmtCreatedDate(account.roblox_created_at) : 'Đang tải ngày tạo...';
+    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong id="createdDateValue">${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a>`;
     els.noteInput.value = '';
     els.notesList.innerHTML = '<div class="no-notes">Đang tải ghi chú...</div>';
     showOverlay(els.detailOverlay);
+    if (!account.roblox_created_at) loadCreatedDate(account);
     await loadNotes(account.roblox_user_id);
+  }
+
+  async function loadCreatedDate(account) {
+    const userId = String(account.roblox_user_id);
+    const target = $('createdDateValue');
+    if (!target || !supabase || !userId) return;
+    target.textContent = 'Đang tải ngày tạo...';
+    const { data, error } = await supabase.functions.invoke('scan-roblox', {
+      body: { action: 'fetch_created_date', user_id: userId }
+    });
+    if (!state.selected || String(state.selected.roblox_user_id) !== userId) return;
+    const value = data?.roblox_created_at;
+    if (error || !data?.ok || !value) {
+      target.textContent = 'Không thể tải ngày tạo';
+      return;
+    }
+    account.roblox_created_at = value;
+    state.selected.roblox_created_at = value;
+    target.textContent = fmtCreatedDate(value);
   }
 
   async function loadNotes(userId) {
