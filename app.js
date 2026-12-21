@@ -9,7 +9,7 @@
     allTabCount: $('allTabCount'), notedTabCount: $('notedTabCount'), resultsLabel: $('resultsLabel'), lastScan: $('lastScan'),
     scanStatus: $('scanStatus'), authOpenBtn: $('authOpenBtn'), userChip: $('userChip'), userEmail: $('userEmail'),
     userAvatar: $('userAvatar'), footerConnection: $('footerConnection'), detailOverlay: $('detailOverlay'), detailContent: $('detailContent'),
-    detailTitle: $('detailTitle'), notesList: $('notesList'), detailNoteCount: $('detailNoteCount'), noteComposer: $('noteComposer'),
+    detailTitle: $('detailTitle'), notesList: $('notesList'), detailNoteCount: $('detailNoteCount'), noteComposer: $('noteComposer'), noteLimitMessage: $('noteLimitMessage'),
     loginToNote: $('loginToNote'), noteInput: $('noteInput'), addNoteBtn: $('addNoteBtn'), authOverlay: $('authOverlay'),
     authForm: $('authForm'), authTitle: $('authTitle'), authMessage: $('authMessage'), authSubmit: $('authSubmit'), toast: $('toast')
   };
@@ -167,8 +167,14 @@
     els.userChip.classList.toggle('hidden', !user);
     els.userEmail.textContent = user ? `Member-${user.id.slice(0,5)}` : '';
     els.userAvatar.textContent = initials(user?.email || 'U');
-    els.noteComposer.classList.toggle('hidden', !user);
-    els.loginToNote.classList.toggle('hidden', !!user);
+    syncNoteComposer();
+  }
+
+  function syncNoteComposer() {
+    const alreadyNoted = !!state.user && !!state.selected && state.notes.some(n => String(n.created_by) === String(state.user.id));
+    els.noteComposer.classList.toggle('hidden', !state.user || alreadyNoted);
+    els.loginToNote.classList.toggle('hidden', !!state.user);
+    if (els.noteLimitMessage) els.noteLimitMessage.classList.toggle('hidden', !alreadyNoted);
   }
 
   async function openAccount(userId) {
@@ -189,6 +195,7 @@
     const { data, error } = await supabase.from('account_notes').select('id, body, created_by, created_at').eq('roblox_user_id',userId).order('created_at',{ascending:false}).limit(100);
     if (error) { els.notesList.innerHTML='<div class="no-notes">Không thể tải ghi chú.</div>'; return; }
     state.notes = data || [];
+    syncNoteComposer();
     els.detailNoteCount.textContent = `${state.notes.length} NOTES`;
     els.notesList.innerHTML = state.notes.length ? state.notes.map(n => {
       const canDelete = !!state.user && String(n.created_by) === String(state.user.id);
@@ -220,12 +227,25 @@
 
   async function addNote() {
     if (!supabase || !state.user || !state.selected) return;
+    if (state.notes.some(n => String(n.created_by) === String(state.user.id))) {
+      syncNoteComposer();
+      toast('Bạn đã ghi chú tài khoản này rồi. Mỗi người chỉ được ghi chú một lần.', true);
+      return;
+    }
     const body = els.noteInput.value.trim();
     if (body.length < 3) { toast('Ghi chú cần ít nhất 3 ký tự.', true); return; }
     els.addNoteBtn.disabled = true; els.addNoteBtn.textContent = 'Đang đăng...';
     const { error } = await supabase.from('account_notes').insert({ roblox_user_id: state.selected.roblox_user_id, created_by: state.user.id, body });
     els.addNoteBtn.disabled = false; els.addNoteBtn.innerHTML = 'Đăng ghi chú <span>↗</span>';
-    if (error) { toast(`Không đăng được ghi chú: ${error.message}`, true); return; }
+    if (error) {
+      if (error.code === '23505') {
+        await loadNotes(state.selected.roblox_user_id);
+        toast('Bạn đã ghi chú tài khoản này rồi. Mỗi người chỉ được ghi chú một lần.', true);
+      } else {
+        toast(`Không đăng được ghi chú: ${error.message}`, true);
+      }
+      return;
+    }
     els.noteInput.value = '';
     toast('Đã thêm ghi chú vào cơ sở dữ liệu chung.');
     await loadNotes(state.selected.roblox_user_id);
