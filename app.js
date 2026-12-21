@@ -199,7 +199,7 @@
   async function handleAuth(e) {
     e.preventDefault();
     if (!supabase) { els.authMessage.textContent='Chưa kết nối được Supabase. Kiểm tra config.js.'; els.authMessage.style.color='#ff91a5'; return; }
-    const email = $('emailInput').value.trim();
+    const email = $('emailInput').value.trim().toLowerCase();
     const password = $('passwordInput').value;
     if (!email || password.length < 6) {
       els.authMessage.textContent='Vui lòng nhập email hợp lệ và mật khẩu ít nhất 6 ký tự.';
@@ -215,6 +215,17 @@
         ? await supabase.auth.signInWithPassword({ email, password })
         : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: 'https://minhsus0907.github.io/kkrnmww-tracker-account/' } });
       if (result.error) throw result.error;
+
+      // Supabase có thể trả về user với identities rỗng khi email đã tồn tại
+      // (để tránh tiết lộ email nào đã đăng ký khi bật xác nhận email).
+      if (mode === 'signup' && result.data.user &&
+          Array.isArray(result.data.user.identities) &&
+          result.data.user.identities.length === 0) {
+        els.authMessage.textContent = 'Email này đã được đăng ký. Vui lòng chuyển sang mục Đăng nhập.';
+        els.authMessage.style.color = '#ff91a5';
+        return;
+      }
+
       els.authMessage.style.color = '#75dcb1';
       if (mode === 'signup' && !result.data.session) {
         els.authMessage.textContent = 'Đã gửi yêu cầu đăng ký. Hãy kiểm tra hộp thư email (kể cả Spam) để xác nhận tài khoản.';
@@ -225,7 +236,10 @@
       }
     } catch (error) {
       console.error('Auth error:', error);
-      const message = error?.message || 'Không thể kết nối máy chủ xác thực.';
+      const rawMessage = String(error?.message || '');
+      const message = /already registered|user already exists|already been registered/i.test(rawMessage)
+        ? 'Email này đã được đăng ký. Vui lòng chuyển sang mục Đăng nhập.'
+        : rawMessage || 'Không thể kết nối máy chủ xác thực.';
       els.authMessage.textContent = message;
       els.authMessage.style.color = '#ff91a5';
     } finally {
