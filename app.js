@@ -45,7 +45,7 @@
         ? `<div class="account-note-preview"><span>GHI CHÚ MỚI NHẤT · ${n}</span><p>${escapeHtml(latestNote.body || '')}</p></div>`
         : '<div class="account-note-preview empty">Chưa có ghi chú</div>';
       return `<article class="account-row">
-        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small>${notePreview}</div></div>`
+        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small>${notePreview}</div></div>
         <div class="account-id"><small>ROBLOX USER ID</small>${id}</div>
         <div class="account-discovered"><small>PHÁT HIỆN</small>${fmtDate(a.first_seen_at)}</div>
         <div class="account-actions"><a class="profile-link" href="https://www.roblox.com/users/${encodeURIComponent(a.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Hồ sơ ↗</a><button class="mini-button" data-open-account="${id}">Chi tiết</button></div>
