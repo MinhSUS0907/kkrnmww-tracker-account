@@ -97,25 +97,38 @@
     const btn = $('scanNowBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Đang quét...'; }
     els.scanStatus.textContent = 'Đang yêu cầu quét Roblox...';
-    const { data, error } = await supabase.functions.invoke('scan-roblox', { body: {} });
-    if (btn) { btn.disabled = false; btn.innerHTML = '<span>⟳</span> Quét ngay'; }
-    if (error) {
-      toast('Không thể chạy quét: ' + error.message, true);
+    try {
+      const { data, error } = await supabase.functions.invoke('scan-roblox', { body: {} });
+      if (error) {
+        let detail = error.message || 'Lỗi không xác định';
+        if (error.context && typeof error.context.json === 'function') {
+          try {
+            const payload = await error.context.json();
+            detail = payload.error || payload.message || JSON.stringify(payload);
+          } catch (_) {}
+        }
+        toast('Không thể chạy quét: ' + detail, true);
+        await loadLastScan();
+        return;
+      }
+      if (data?.cooldown) {
+        toast(data.message || 'Bạn cần chờ ít nhất 25 phút giữa hai lần quét.', true);
+      } else if (data?.error) {
+        toast(data.error, true);
+      } else {
+        toast(data?.message
+          ? `Quét xong: ${Number(data?.matching_accounts ?? 0)} tài khoản, ${Number(data?.pages_scanned ?? 0)} trang. ${data.message}`
+          : `Quét hoàn tất: ${Number(data?.matching_accounts ?? data?.accounts_found ?? 0)} tài khoản được ghi nhận.`,
+          data?.complete === false);
+      }
+      await loadAccounts(false);
       await loadLastScan();
-      return;
+    } catch (scanError) {
+      toast('Lỗi khi gọi chức năng quét: ' + (scanError?.message || String(scanError)), true);
+      await loadLastScan();
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<span>⟳</span> Quét ngay'; }
     }
-    if (data?.cooldown) {
-      toast(data.message || 'Bạn cần chờ ít nhất 25 phút giữa hai lần quét.', true);
-    } else if (data?.error) {
-      toast(data.error, true);
-    } else {
-      toast(data?.message
-        ? `Quét xong: ${Number(data?.matching_accounts ?? 0)} tài khoản, ${Number(data?.pages_scanned ?? 0)} trang. ${data.message}`
-        : `Quét hoàn tất: ${Number(data?.matching_accounts ?? data?.accounts_found ?? 0)} tài khoản được ghi nhận.`,
-        data?.complete === false);
-    }
-    await loadAccounts(false);
-    await loadLastScan();
   }
 
   async function loadAuth() {
