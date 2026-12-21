@@ -17,7 +17,7 @@
   const fmtDate = (value) => { if (!value) return 'Chưa rõ'; const d = new Date(value); return Number.isNaN(d.getTime()) ? 'Chưa rõ' : d.toLocaleString('vi-VN', { dateStyle:'medium', timeStyle:'short' }); };
   function toast(message, error=false) { els.toast.textContent = message; els.toast.classList.toggle('error', error); els.toast.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => els.toast.classList.remove('show'), 3300); }
   function showOverlay(el) { el.classList.add('open'); el.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
-  function hideOverlay(el) { el.classList.remove('open'); el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) document.body.style.overflow=''; }
+  function hideOverlay(el) { el.classList.remove('open'); el.setAttribute('aria-hidden','true'); if (!document.querySelector('.overlay.open')) { document.body.style.overflow=''; if (window.location.hash === '#' + el.id) history.replaceState(null, '', window.location.pathname + window.location.search); } }
   function initials(name='?') { return String(name).trim().charAt(0).toUpperCase() || '?'; }
   function noteCount(account) { return Number(account.note_count || 0); }
 
@@ -139,7 +139,7 @@
     if (!supabase) return;
     const { data: { session } } = await supabase.auth.getSession();
     setUser(session?.user || null);
-    supabase.auth.onAuthStateChange((_event, sessionNow) => setUser(sessionNow?.user || null));
+    supabase.auth.onAuthStateChange((event, sessionNow) => { setUser(sessionNow?.user || null); if (event === 'SIGNED_IN') hideOverlay(els.authOverlay); });
   }
   function setUser(user) {
     state.user = user;
@@ -234,8 +234,8 @@
   }
 
   function bindEvents() {
-    els.authOpenBtn.addEventListener('click',()=>openAuth('signin'));
-    $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
+    els.authOpenBtn.addEventListener('click',(e)=>{e.preventDefault();openAuth('signin');});
+    $('noteLoginBtn').addEventListener('click',(e)=>{e.preventDefault();hideOverlay(els.detailOverlay);openAuth('signin');});
     $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
