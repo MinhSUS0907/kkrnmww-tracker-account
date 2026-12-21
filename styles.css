@@ -182,3 +182,13 @@
 
 /* Delete-note confirmation reuses the matching Tracker confirmation dialog */
 .delete-note-confirm-icon{background:linear-gradient(145deg,#432638,#252033);border-color:#754257;color:#ffb6c5;}
+
+
+/* Make the empty-note label easier to read in the account list */
+.account-note-preview.empty{
+  font-size:11px;
+  line-height:1.55;
+}
+@media(max-width:520px){
+  .account-note-preview.empty{font-size:10px;}
+}
