@@ -2,7 +2,7 @@
   const cfg = window.KKRNMWW_CONFIG || {};
   const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
   const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
-  const state = { accounts: [], activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], authMode: 'signin', channel: null };
+  const state = { accounts: [], activeTab: 'all', search: '', sort: 'newest', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], authMode: 'signin', channel: null };
   const $ = (id) => document.getElementById(id);
   const els = {
     accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
@@ -60,8 +60,15 @@
     if (q) filtered = filtered.filter(a =>
       String(a.username || '').toLowerCase().includes(q) ||
       String(a.display_name || '').toLowerCase().includes(q) ||
-      String(a.roblox_user_id).includes(q)
+      String(a.roblox_user_id).includes(q) ||
+      (Array.isArray(a.account_notes) && a.account_notes.some(n => String(n.body || '').toLowerCase().includes(q)))
     );
+    filtered = [...filtered].sort((x, y) => {
+      if (state.sort === 'oldest') return new Date(x.first_seen_at || 0) - new Date(y.first_seen_at || 0);
+      if (state.sort === 'username') return String(x.username || '').localeCompare(String(y.username || ''), 'en', { sensitivity: 'base' });
+      if (state.sort === 'notes') return noteCount(y) - noteCount(x) || new Date(y.first_seen_at || 0) - new Date(x.first_seen_at || 0);
+      return new Date(y.first_seen_at || 0) - new Date(x.first_seen_at || 0);
+    });
     els.totalCount.textContent = state.accounts.length.toLocaleString('vi-VN');
     const noted = state.accounts.filter(a => noteCount(a) > 0).length;
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
@@ -92,6 +99,35 @@
         <div class="account-actions"><a class="profile-link" href="https://www.roblox.com/users/${encodeURIComponent(a.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Hồ sơ ↗</a><button class="mini-button" data-open-account="${id}">Chi tiết</button></div>
       </article>`;
     }).join('');
+  }
+
+
+  function exportAccountsCsv() {
+    const q = state.search.trim().toLowerCase();
+    let rows = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : true);
+    if (q) rows = rows.filter(a =>
+      String(a.username || '').toLowerCase().includes(q) ||
+      String(a.display_name || '').toLowerCase().includes(q) ||
+      String(a.roblox_user_id).includes(q) ||
+      (Array.isArray(a.account_notes) && a.account_notes.some(n => String(n.body || '').toLowerCase().includes(q)))
+    );
+    if (!rows.length) { toast('Không có dữ liệu phù hợp để xuất.', true); return; }
+    const cell = value => '"' + String(value ?? '').replace(/"/g, '""').replace(/[\\r\\n]+/g, ' ') + '"';
+    const header = ['Username','Display Name','Roblox User ID','Ngày phát hiện','Ngày tạo Roblox','Số ghi chú','Ghi chú mới nhất'];
+    const lines = [header, ...rows.map(a => [
+      a.username, a.display_name, a.roblox_user_id, a.first_seen_at, a.roblox_created_at,
+      noteCount(a), a.account_notes?.[0]?.body || ''
+    ])].map(row => row.map(cell).join(','));
+    const blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kkrnmww-tracker-' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast('Đã xuất ' + rows.length + ' tài khoản thành CSV.');
   }
 
   async function loadAccounts(showLoading=true) {
@@ -398,6 +434,8 @@
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
     $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.currentPage=1;renderAccounts();});
+    $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;state.currentPage=1;renderAccounts();});
+    $('exportBtn').addEventListener('click',exportAccountsCsv);
     $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';state.currentPage=1;renderAccounts();});
     document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;state.currentPage=1;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
     els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
