@@ -24,7 +24,7 @@
       </a>
       <div class="top-actions">
         <span class="system-status"><span class="pulse-dot"></span> COMMUNITY DATABASE</span>
-        <button type="button" class="button button-ghost" id="authOpenBtn" onclick="document.getElementById('authOverlay').classList.add('open');document.getElementById('authOverlay').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';">Đăng nhập</button>
+        <button type="button" class="button button-ghost" id="authOpenBtn" onclick="var m=document.getElementById('authOverlay');m.classList.add('open','force-open');m.style.setProperty('display','flex','important');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';">Đăng nhập</button>
         <div class="user-chip hidden" id="userChip"><span class="user-avatar" id="userAvatar">U</span><span id="userEmail"></span><button class="icon-button" id="logoutBtn" title="Đăng xuất">↗</button></div>
       </div>
     </header>
@@ -81,7 +81,7 @@
       <div class="notes-block"><div class="notes-heading"><div><h4>Community notes</h4><p>Ghi chú được chia sẻ với mọi khách truy cập.</p></div><span class="note-count" id="detailNoteCount">0 NOTES</span></div>
         <div id="notesList" class="notes-list"></div>
         <div id="noteComposer" class="note-composer"><label for="noteInput">THÊM GHI CHÚ</label><textarea id="noteInput" maxlength="1200" placeholder="Chia sẻ thông tin có căn cứ về tài khoản này..."></textarea><div class="composer-bottom"><span>Tối đa 1.200 ký tự · Không đăng thông tin riêng tư</span><button class="button button-primary" id="addNoteBtn">Đăng ghi chú <span>↗</span></button></div></div>
-        <div id="loginToNote" class="login-prompt hidden"><span>◈</span><div><strong>Đăng nhập để đóng góp</strong><p>Bạn cần đăng nhập để thêm ghi chú vào cơ sở dữ liệu chung.</p></div><button type="button" class="button button-outline" id="noteLoginBtn" onclick="document.getElementById('detailOverlay').classList.remove('open');document.getElementById('authOverlay').classList.add('open');document.getElementById('authOverlay').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';">Đăng nhập</button></div>
+        <div id="loginToNote" class="login-prompt hidden"><span>◈</span><div><strong>Đăng nhập để đóng góp</strong><p>Bạn cần đăng nhập để thêm ghi chú vào cơ sở dữ liệu chung.</p></div><button type="button" class="button button-outline" id="noteLoginBtn" onclick="var d=document.getElementById('detailOverlay'),m=document.getElementById('authOverlay');d.classList.remove('open');m.classList.add('open','force-open');m.style.setProperty('display','flex','important');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';">Đăng nhập</button></div>
       </div>
     </section>
   </div>
@@ -89,7 +89,7 @@
   <!-- Authentication modal -->
   <div class="overlay auth-overlay" id="authOverlay" aria-hidden="true">
     <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-      <button class="icon-button close-button auth-close" data-close="authOverlay" aria-label="Đóng">×</button>
+      <button type="button" class="icon-button close-button auth-close" data-close="authOverlay" onclick="var m=document.getElementById('authOverlay');m.classList.remove('open','force-open');m.style.removeProperty('display');m.setAttribute('aria-hidden','true');document.body.style.overflow='';" aria-label="Đóng">×</button>
       <div class="auth-emblem">K</div><div class="eyebrow centered">COMMUNITY ACCESS</div><h3 id="authTitle">Welcome back.</h3><p class="auth-subtitle">Đăng nhập để đóng góp ghi chú cho cộng đồng.</p>
       <div class="auth-switch"><button class="auth-mode active" data-mode="signin">Đăng nhập</button><button class="auth-mode" data-mode="signup">Tạo tài khoản</button></div>
       <form id="authForm"><label for="emailInput">EMAIL</label><input id="emailInput" type="email" placeholder="you@example.com" required autocomplete="email"><label for="passwordInput">MẬT KHẨU</label><input id="passwordInput" type="password" placeholder="Ít nhất 6 ký tự" minlength="6" required autocomplete="current-password"><button type="submit" class="button button-primary auth-submit" id="authSubmit">Đăng nhập <span>↗</span></button></form>
