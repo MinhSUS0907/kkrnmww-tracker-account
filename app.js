@@ -234,8 +234,8 @@
   }
 
   function bindEvents() {
-    els.authOpenBtn.addEventListener('click',(e)=>{e.preventDefault();openAuth('signin');});
-    $('noteLoginBtn').addEventListener('click',(e)=>{e.preventDefault();hideOverlay(els.detailOverlay);openAuth('signin');});
+    els.authOpenBtn.addEventListener('click',()=>{openAuth('signin');});
+    $('noteLoginBtn').addEventListener('click',()=>{hideOverlay(els.detailOverlay);openAuth('signin');});
     $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
