@@ -19,3 +19,14 @@
  .account-note-preview{flex:1 0 calc(100% - 51px);margin:2px 0 0 51px;}
  .account-note-preview.empty{flex:0 1 auto;margin:2px 0 0 51px;}
 }
+
+/* Account list pagination: 20 accounts per page */
+.pagination{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:15px 12px 18px;border-top:1px solid #222a3d;}
+.page-button{min-width:34px;height:34px;padding:0 9px;border:1px solid #303950;border-radius:8px;background:#151c2b;color:#b9c1d2;font-size:11px;font-weight:650;}
+.page-button:hover:not(:disabled){border-color:#9274f4;color:#e7dcff;background:#211c35;}
+.page-button.active{background:linear-gradient(110deg,#7651d6,#5638b5);border-color:#9476f7;color:#fff;box-shadow:0 4px 15px #7548ea35;}
+.page-button:disabled{opacity:.35;cursor:not-allowed;}
+.page-arrow{font-size:18px;line-height:1;}
+.page-ellipsis{padding:0 3px;color:#77839a;font-size:12px;}
+.page-summary{margin-left:8px;color:#8792a9;font-size:10px;white-space:nowrap;}
+@media(max-width:520px){.pagination{gap:4px;padding:13px 7px 16px;}.page-button{min-width:30px;height:31px;padding:0 7px;font-size:10px;}.page-summary{width:100%;margin:5px 0 0;text-align:center;}}
