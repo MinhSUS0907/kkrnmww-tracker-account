@@ -359,9 +359,16 @@
     } catch (error) {
       console.error('Auth error:', error);
       const rawMessage = String(error?.message || '');
-      const message = /already registered|user already exists|already been registered/i.test(rawMessage)
-        ? 'Email này đã được đăng ký. Vui lòng chuyển sang mục Đăng nhập.'
-        : rawMessage || 'Không thể kết nối máy chủ xác thực.';
+      const errorCode = String(error?.code || '');
+      const status = Number(error?.status || error?.statusCode || 0);
+      let message;
+      if (/over_email_send_rate_limit|email rate limit exceeded/i.test(rawMessage) || errorCode === 'over_email_send_rate_limit' || status === 429) {
+        message = 'Supabase đang giới hạn gửi email xác nhận. Vui lòng ngừng thử đăng ký liên tục và chờ giới hạn được đặt lại rồi thử lại. Tài khoản chỉ được tạo khi Supabase xác nhận yêu cầu thành công.';
+      } else if (/already registered|user already exists|already been registered/i.test(rawMessage)) {
+        message = 'Email này đã được đăng ký. Vui lòng chuyển sang mục Đăng nhập.';
+      } else {
+        message = rawMessage || 'Không thể kết nối máy chủ xác thực.';
+      }
       els.authMessage.textContent = message;
       els.authMessage.style.color = '#ff91a5';
     } finally {
