@@ -63,12 +63,10 @@
     await loadLastScan();
   }
 
-  async function loadLastScan() {
-    if (!supabase) return;
-    const { data } = await supabase.from('scan_state').select('last_run').eq('id',1).maybeSingle();
-    if (data?.last_run) { els.lastScan.textContent = fmtDate(data.last_run); els.scanStatus.textContent = 'Lần chạy tự động gần nhất'; }
-    else { els.lastScan.textContent = 'Chưa chạy'; els.scanStatus.textContent = 'Đợi chu kỳ quét đầu tiên'; }
-  }
+  async function async function loadLastScan() {
+  els.lastScan.textContent = 'Chưa có dữ liệu';
+  els.scanStatus.textContent = 'Chưa thiết lập quét tự động';
+}
 
   async function loadAuth() {
     if (!supabase) return;
