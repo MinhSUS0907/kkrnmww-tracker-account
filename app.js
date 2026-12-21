@@ -2,7 +2,7 @@
   const cfg = window.KKRNMWW_CONFIG || {};
   const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
   const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
-  const state = { accounts: [], activeTab: 'all', search: '', sort: 'newest', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], authMode: 'signin', channel: null };
+  const state = { accounts: [], activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], authMode: 'signin', channel: null };
   const $ = (id) => document.getElementById(id);
   const els = {
     accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
@@ -63,12 +63,10 @@
       String(a.roblox_user_id).includes(q) ||
       (Array.isArray(a.account_notes) && a.account_notes.some(n => String(n.body || '').toLowerCase().includes(q)))
     );
-    filtered = [...filtered].sort((x, y) => {
-      if (state.sort === 'oldest') return new Date(x.first_seen_at || 0) - new Date(y.first_seen_at || 0);
-      if (state.sort === 'username') return String(x.username || '').localeCompare(String(y.username || ''), 'en', { sensitivity: 'base' });
-      if (state.sort === 'notes') return noteCount(y) - noteCount(x) || new Date(y.first_seen_at || 0) - new Date(x.first_seen_at || 0);
-      return new Date(y.first_seen_at || 0) - new Date(x.first_seen_at || 0);
-    });
+    const usernameCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+    filtered = [...filtered].sort((x, y) =>
+      usernameCollator.compare(String(x.username || ''), String(y.username || ''))
+    );
     els.totalCount.textContent = state.accounts.length.toLocaleString('vi-VN');
     const noted = state.accounts.filter(a => noteCount(a) > 0).length;
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
@@ -406,7 +404,6 @@
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
     $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.currentPage=1;renderAccounts();});
-    $('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;state.currentPage=1;renderAccounts();});
     $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';state.currentPage=1;renderAccounts();});
     document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;state.currentPage=1;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
     els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
