@@ -178,3 +178,7 @@
 .logout-danger-button:hover{filter:brightness(1.12);}
 .logout-danger-button:disabled{opacity:.65;cursor:wait;}
 @media(max-width:520px){.logout-confirm-modal{padding:25px 19px 21px;border-radius:16px;}.logout-confirm-modal h3{font-size:20px}.logout-confirm-actions .button{font-size:11px;}}
+
+
+/* Delete-note confirmation reuses the matching Tracker confirmation dialog */
+.delete-note-confirm-icon{background:linear-gradient(145deg,#432638,#252033);border-color:#754257;color:#ffb6c5;}
