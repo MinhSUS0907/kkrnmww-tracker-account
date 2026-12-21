@@ -2,7 +2,7 @@
   const cfg = window.KKRNMWW_CONFIG || {};
   const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
   const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
-  const state = { accounts: [], activeTab: 'all', search: '', user: null, selected: null, notes: [], authMode: 'signin', channel: null };
+  const state = { accounts: [], activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], authMode: 'signin', channel: null };
   const $ = (id) => document.getElementById(id);
   const els = {
     accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
@@ -21,6 +21,38 @@
   function initials(name='?') { return String(name).trim().charAt(0).toUpperCase() || '?'; }
   function noteCount(account) { return Number(account.note_count || 0); }
 
+  function renderPagination(totalPages) {
+    const pagination = $('pagination');
+    if (!pagination) return;
+    if (totalPages <= 1) {
+      pagination.innerHTML = '';
+      pagination.classList.add('hidden');
+      return;
+    }
+    pagination.classList.remove('hidden');
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let page = 1; page <= totalPages; page++) pages.push(page);
+    } else {
+      pages.push(1);
+      const first = Math.max(2, state.currentPage - 1);
+      const last = Math.min(totalPages - 1, state.currentPage + 1);
+      if (first > 2) pages.push('…');
+      for (let page = first; page <= last; page++) pages.push(page);
+      if (last < totalPages - 1) pages.push('…');
+      pages.push(totalPages);
+    }
+    const pageButtons = pages.map(page => page === '…'
+      ? '<span class="page-ellipsis">…</span>'
+      : `<button type="button" class="page-button${page === state.currentPage ? ' active' : ''}" data-page="${page}" aria-label="Trang ${page}" aria-current="${page === state.currentPage ? 'page' : 'false'}">${page}</button>`
+    ).join('');
+    pagination.innerHTML = `
+      <button type="button" class="page-button page-arrow" data-page="${state.currentPage - 1}" ${state.currentPage === 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>
+      ${pageButtons}
+      <button type="button" class="page-button page-arrow" data-page="${state.currentPage + 1}" ${state.currentPage === totalPages ? 'disabled' : ''} aria-label="Trang sau">›</button>
+      <span class="page-summary">Trang ${state.currentPage} / ${totalPages}</span>`;
+  }
+
   function renderAccounts() {
     const q = state.search.trim().toLowerCase();
     let filtered = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : true);
@@ -34,11 +66,19 @@
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
     els.allTabCount.textContent = state.accounts.length;
     els.notedTabCount.textContent = noted;
-    els.resultsLabel.textContent = `${state.accounts.length} đã ghi nhận · ${filtered.length} tài khoản hiển thị`;
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    state.currentPage = Math.min(Math.max(1, state.currentPage), totalPages);
+    const startIndex = (state.currentPage - 1) * state.pageSize;
+    const visibleAccounts = filtered.slice(startIndex, startIndex + state.pageSize);
+    els.resultsLabel.textContent = filtered.length
+      ? `${filtered.length} tài khoản phù hợp · Trang ${state.currentPage}/${totalPages}`
+      : '0 tài khoản phù hợp';
     els.emptyState.classList.toggle('hidden', filtered.length !== 0);
     els.accountList.classList.toggle('hidden', filtered.length === 0);
+    renderPagination(totalPages);
     if (!filtered.length) { els.accountList.innerHTML=''; return; }
-    els.accountList.innerHTML = filtered.map(a => {
+    els.accountList.innerHTML = visibleAccounts.map(a => {
       const n = noteCount(a); const name = escapeHtml(a.username); const id = escapeHtml(a.roblox_user_id);
       const latestNote = Array.isArray(a.account_notes) && a.account_notes.length ? a.account_notes[0] : null;
       const notePreview = latestNote
@@ -329,10 +369,19 @@
     $('logoutBtn').addEventListener('click',async()=>{if(supabase){await supabase.auth.signOut();toast('Đã đăng xuất.');}});
     $('refreshBtn').addEventListener('click',()=>loadAccounts());
     if ($('scanNowBtn')) $('scanNowBtn').addEventListener('click',runScan);
-    $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderAccounts();});
-    $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';renderAccounts();});
-    document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
+    $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.currentPage=1;renderAccounts();});
+    $('clearSearchBtn').addEventListener('click',()=>{$('searchInput').value='';state.search='';state.currentPage=1;renderAccounts();});
+    document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{state.activeTab=btn.dataset.tab;state.currentPage=1;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-selected',b===btn?'true':'false');});renderAccounts();}));
     els.accountList.addEventListener('click',e=>{const btn=e.target.closest('[data-open-account]');if(btn)openAccount(btn.dataset.openAccount);});
+    $('pagination').addEventListener('click',e=>{
+      const button=e.target.closest('[data-page]');
+      if(!button || button.disabled) return;
+      const nextPage=Number(button.dataset.page);
+      if(!Number.isInteger(nextPage) || nextPage<1) return;
+      state.currentPage=nextPage;
+      renderAccounts();
+      $('accountList').scrollIntoView({behavior:'smooth',block:'start'});
+    });
     els.addNoteBtn.addEventListener('click',addNote);
     els.notesList.addEventListener('click', e => {
       const button = e.target.closest('[data-delete-note]');
