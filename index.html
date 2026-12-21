@@ -12,9 +12,51 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261221-10" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261221-2"></script>
-  <script defer src="app.js?v=20261222-18"></script>
+  <script>
+    (function () {
+      let appStarted = false;
+      function startApp() {
+        if (appStarted) return;
+        appStarted = true;
+        const app = document.createElement('script');
+        app.src = 'app.js?v=20261222-19';
+        app.onerror = function () {
+          const list = document.getElementById('accountList');
+          if (list) list.innerHTML = '<div class="loading-state">Không tải được app.js. Hãy tải lại trang hoặc thử trình duyệt khác.</div>';
+        };
+        document.head.appendChild(app);
+      }
+      function loadFallback() {
+        const fallback = document.createElement('script');
+        fallback.src = 'https://unpkg.com/@supabase/supabase-js@2';
+        let finished = false;
+        const timer = setTimeout(function () {
+          if (!finished) { finished = true; startApp(); }
+        }, 5000);
+        fallback.onload = function () {
+          if (!finished) { finished = true; clearTimeout(timer); startApp(); }
+        };
+        fallback.onerror = function () {
+          if (!finished) { finished = true; clearTimeout(timer); startApp(); }
+        };
+        document.head.appendChild(fallback);
+      }
+      const primary = document.createElement('script');
+      let finished = false;
+      const timer = setTimeout(function () {
+        if (!finished) { finished = true; loadFallback(); }
+      }, 5000);
+      primary.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      primary.onload = function () {
+        if (!finished) { finished = true; clearTimeout(timer); startApp(); }
+      };
+      primary.onerror = function () {
+        if (!finished) { finished = true; clearTimeout(timer); loadFallback(); }
+      };
+      document.head.appendChild(primary);
+    })();
+  </script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
