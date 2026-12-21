@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261221-2"></script>
-  <script defer src="app.js?v=20261221-4"></script>
+  <script defer src="app.js?v=20261221-5"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -89,7 +89,7 @@
   <!-- Authentication modal -->
   <div class="overlay auth-overlay" id="authOverlay" aria-hidden="true">
     <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-      <button type="button" class="icon-button close-button auth-close" data-close="authOverlay" onclick="var m=document.getElementById('authOverlay');m.classList.remove('open','force-open');m.style.removeProperty('display');m.setAttribute('aria-hidden','true');document.body.style.overflow='';" aria-label="Đóng">×</button>
+      <button type="button" class="icon-button close-button auth-close" data-close="authOverlay" aria-label="Đóng">×</button>
       <div class="auth-emblem">K</div><div class="eyebrow centered">COMMUNITY ACCESS</div><h3 id="authTitle">Welcome back.</h3><p class="auth-subtitle">Đăng nhập để đóng góp ghi chú cho cộng đồng.</p>
       <div class="auth-switch"><button class="auth-mode active" data-mode="signin">Đăng nhập</button><button class="auth-mode" data-mode="signup">Tạo tài khoản</button></div>
       <form id="authForm"><label for="emailInput">EMAIL</label><input id="emailInput" type="email" placeholder="you@example.com" required autocomplete="email"><label for="passwordInput">MẬT KHẨU</label><input id="passwordInput" type="password" placeholder="Ít nhất 6 ký tự" minlength="6" required autocomplete="current-password"><button type="submit" class="button button-primary auth-submit" id="authSubmit">Đăng nhập <span>↗</span></button></form>
