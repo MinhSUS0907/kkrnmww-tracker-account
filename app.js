@@ -198,15 +198,39 @@
   }
   async function handleAuth(e) {
     e.preventDefault();
-    if (!supabase) { els.authMessage.textContent='Cần cấu hình Supabase trước.'; return; }
-    const email = $('emailInput').value.trim(); const password = $('passwordInput').value;
-    els.authSubmit.disabled=true; els.authMessage.textContent='Đang xử lý...';
-    const result = state.authMode === 'signin' ? await supabase.auth.signInWithPassword({email,password}) : await supabase.auth.signUp({email,password});
-    els.authSubmit.disabled=false;
-    if (result.error) { els.authMessage.textContent=result.error.message; els.authMessage.style.color='#ff91a5'; return; }
-    els.authMessage.style.color='#75dcb1';
-    if (state.authMode === 'signup' && !result.data.session) { els.authMessage.textContent='Đã tạo tài khoản. Kiểm tra email để xác nhận rồi đăng nhập.'; }
-    else { els.authMessage.textContent='Đăng nhập thành công.'; setTimeout(()=>hideOverlay(els.authOverlay),600); }
+    if (!supabase) { els.authMessage.textContent='Chưa kết nối được Supabase. Kiểm tra config.js.'; els.authMessage.style.color='#ff91a5'; return; }
+    const email = $('emailInput').value.trim();
+    const password = $('passwordInput').value;
+    if (!email || password.length < 6) {
+      els.authMessage.textContent='Vui lòng nhập email hợp lệ và mật khẩu ít nhất 6 ký tự.';
+      els.authMessage.style.color='#ff91a5';
+      return;
+    }
+    const mode = state.authMode;
+    els.authSubmit.disabled = true;
+    els.authMessage.textContent = mode === 'signup' ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...';
+    els.authMessage.style.color = '';
+    try {
+      const result = mode === 'signin'
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password });
+      if (result.error) throw result.error;
+      els.authMessage.style.color = '#75dcb1';
+      if (mode === 'signup' && !result.data.session) {
+        els.authMessage.textContent = 'Đã gửi yêu cầu đăng ký. Hãy kiểm tra hộp thư email (kể cả Spam) để xác nhận tài khoản.';
+      } else {
+        els.authMessage.textContent = mode === 'signup' ? 'Tạo tài khoản và đăng nhập thành công.' : 'Đăng nhập thành công.';
+        setUser(result.data.user || result.data.session?.user || null);
+        setTimeout(() => hideOverlay(els.authOverlay), 900);
+      }
+    } catch (error) {
+      console.error('Auth error:', error);
+      const message = error?.message || 'Không thể kết nối máy chủ xác thực.';
+      els.authMessage.textContent = message;
+      els.authMessage.style.color = '#ff91a5';
+    } finally {
+      els.authSubmit.disabled = false;
+    }
   }
 
   function bindEvents() {
