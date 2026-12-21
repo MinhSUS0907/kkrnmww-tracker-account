@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221-8" />
+  <link rel="stylesheet" href="styles.css?v=20261221-9" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261221-2"></script>
-  <script defer src="app.js?v=20261221-15"></script>
+  <script defer src="app.js?v=20261221-16"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -98,7 +98,12 @@
       <button type="button" class="icon-button close-button auth-close" data-close="authOverlay" aria-label="Đóng">×</button>
       <div class="auth-emblem">K</div><div class="eyebrow centered">COMMUNITY ACCESS</div><h3 id="authTitle">Welcome back.</h3><p class="auth-subtitle">Đăng nhập để đóng góp ghi chú cho cộng đồng.</p>
       <div class="auth-switch"><button class="auth-mode active" data-mode="signin">Đăng nhập</button><button class="auth-mode" data-mode="signup">Tạo tài khoản</button></div>
-      <form id="authForm"><label for="emailInput">EMAIL</label><input id="emailInput" type="email" placeholder="you@example.com" required autocomplete="email"><label for="passwordInput">MẬT KHẨU</label><input id="passwordInput" type="password" placeholder="Ít nhất 6 ký tự" minlength="6" required autocomplete="current-password"><button type="submit" class="button button-primary auth-submit" id="authSubmit">Đăng nhập <span>↗</span></button></form>
+      <form id="authForm">
+        <div class="signup-name-field hidden" id="signupNameField">
+          <label for="displayNameInput">TÊN HIỂN THỊ</label>
+          <input id="displayNameInput" type="text" placeholder="Tên bạn muốn mọi người nhìn thấy" maxlength="32" autocomplete="name">
+        </div>
+        <label for="emailInput">EMAIL</label><input id="emailInput" type="email" placeholder="you@example.com" required autocomplete="email"><label for="passwordInput">MẬT KHẨU</label><input id="passwordInput" type="password" placeholder="Ít nhất 6 ký tự" minlength="6" required autocomplete="current-password"><button type="submit" class="button button-primary auth-submit" id="authSubmit">Đăng nhập <span>↗</span></button></form>
       <p class="auth-message" id="authMessage" role="status"></p><p class="auth-legal">Không sử dụng mật khẩu Roblox tại đây. Đây là tài khoản riêng của website.</p>
     </section>
   </div>
