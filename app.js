@@ -238,12 +238,8 @@
     const { error } = await supabase.from('account_notes').insert({ roblox_user_id: state.selected.roblox_user_id, created_by: state.user.id, body });
     els.addNoteBtn.disabled = false; els.addNoteBtn.innerHTML = 'Đăng ghi chú <span>↗</span>';
     if (error) {
-      if (error.code === '23505') {
-        await loadNotes(state.selected.roblox_user_id);
-        toast('Bạn đã ghi chú tài khoản này rồi. Mỗi người chỉ được ghi chú một lần.', true);
-      } else {
-        toast(`Không đăng được ghi chú: ${error.message}`, true);
-      }
+      if (error.code === '23505') await loadNotes(state.selected.roblox_user_id);
+      toast('Mỗi người chỉ được đăng một ghi chú cho mỗi tài khoản Roblox.', true);
       return;
     }
     els.noteInput.value = '';
