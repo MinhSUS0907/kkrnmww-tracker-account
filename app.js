@@ -165,7 +165,7 @@
       return;
     }
     els.lastScan.textContent = data.last_run_at ? fmtDate(data.last_run_at) : 'Chưa có dữ liệu';
-    const labels = {pending:'Đang chờ quét',running:'Đang quét...',success:`Hoàn tất · ${Number(data.accounts_found||0).toLocaleString('vi-VN')} tài khoản`,error:'Lần quét gần nhất gặp lỗi'};
+    const labels = {pending:'Đang chờ quét',running:'Đang quét...',success:`Hoàn tất · Đã ghi nhận ${Number(data.accounts_found||0).toLocaleString('vi-VN')} tài khoản`,error:'Lần quét gần nhất gặp lỗi'};
     els.scanStatus.textContent = labels[data.status] || 'Chưa có trạng thái';
     if (data.error_message) els.scanStatus.textContent += ' · ' + data.error_message;
   }
