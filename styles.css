@@ -77,3 +77,44 @@
 .note-edit:hover{border-color:#a78bfa;color:#fff}
 .note-delete:hover{border-color:#e28b9b;color:#ffd3dc;text-decoration:none}
 @media(max-width:520px){.note-item-head{align-items:flex-start}.note-meta{gap:8px}.note-date{font-size:11px}.note-edit,.note-delete{font-size:12px;padding:5px 8px}}
+
+
+/* Larger, clearer account detail labels and note edit actions */
+.detail-cell small{
+  font-size:10px;
+  line-height:1.45;
+  letter-spacing:.09em;
+  font-weight:700;
+  color:#aab5cb;
+}
+.detail-cell strong{
+  font-size:12px;
+  line-height:1.55;
+  font-weight:650;
+}
+.note-edit-cancel,.note-edit-save{
+  font-size:12px;
+  font-weight:750;
+  padding:8px 13px;
+  min-height:36px;
+  line-height:1.35;
+  border-radius:8px;
+}
+.note-edit-cancel{
+  color:#d0d8e8;
+  background:#20283a;
+  border-color:#53617b;
+}
+.note-edit-save{
+  color:#fff;
+  background:#704bd0;
+  border-color:#a18aff;
+  box-shadow:0 2px 10px #704bd033;
+}
+.note-edit-cancel:hover{background:#2a344a;color:#fff;border-color:#8796b2;}
+.note-edit-save:hover{background:#805de0;border-color:#c0adff;}
+@media(max-width:520px){
+  .detail-cell small{font-size:9px;}
+  .detail-cell strong{font-size:11px;}
+  .note-edit-cancel,.note-edit-save{font-size:12px;padding:8px 11px;}
+}
