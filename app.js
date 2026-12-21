@@ -24,20 +24,24 @@
   function renderAccounts() {
     const q = state.search.trim().toLowerCase();
     let filtered = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : true);
-    if (q) filtered = filtered.filter(a => String(a.username).toLowerCase().includes(q) || String(a.roblox_user_id).includes(q));
+    if (q) filtered = filtered.filter(a =>
+      String(a.username || '').toLowerCase().includes(q) ||
+      String(a.display_name || '').toLowerCase().includes(q) ||
+      String(a.roblox_user_id).includes(q)
+    );
     els.totalCount.textContent = state.accounts.length.toLocaleString('vi-VN');
     const noted = state.accounts.filter(a => noteCount(a) > 0).length;
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
     els.allTabCount.textContent = state.accounts.length;
     els.notedTabCount.textContent = noted;
-    els.resultsLabel.textContent = `${filtered.length} tài khoản hiển thị`;
+    els.resultsLabel.textContent = `${state.accounts.length} đã ghi nhận · `NaN tài khoản hiển thị`;
     els.emptyState.classList.toggle('hidden', filtered.length !== 0);
     els.accountList.classList.toggle('hidden', filtered.length === 0);
     if (!filtered.length) { els.accountList.innerHTML=''; return; }
     els.accountList.innerHTML = filtered.map(a => {
       const n = noteCount(a); const name = escapeHtml(a.username); const id = escapeHtml(a.roblox_user_id);
       return `<article class="account-row">
-        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small></div></div>
+        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small></div></div>
         <div class="account-id"><small>ROBLOX USER ID</small>${id}</div>
         <div class="account-discovered"><small>PHÁT HIỆN</small>${fmtDate(a.first_seen_at)}</div>
         <div class="account-actions"><a class="profile-link" href="https://www.roblox.com/users/${encodeURIComponent(a.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Hồ sơ ↗</a><button class="mini-button" data-open-account="${id}">Chi tiết</button></div>
