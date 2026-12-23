@@ -2,11 +2,11 @@
   const cfg = window.KKRNMWW_CONFIG || {};
   const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
   const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
-  const state = { accounts: [], activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], editingNoteId: null, authMode: 'signin', channel: null };
+  const state = { accounts: [], unusableIds: new Set(), activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], editingNoteId: null, authMode: 'signin', channel: null };
   const $ = (id) => document.getElementById(id);
   const els = {
     accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
-    allTabCount: $('allTabCount'), notedTabCount: $('notedTabCount'), resultsLabel: $('resultsLabel'), lastScan: $('lastScan'),
+    allTabCount: $('allTabCount'), notedTabCount: $('notedTabCount'), unusableTabCount: $('unusableTabCount'), resultsLabel: $('resultsLabel'), lastScan: $('lastScan'),
     scanStatus: $('scanStatus'), authOpenBtn: $('authOpenBtn'), userChip: $('userChip'), userEmail: $('userEmail'),
     userAvatar: $('userAvatar'), footerConnection: $('footerConnection'), detailOverlay: $('detailOverlay'), detailContent: $('detailContent'),
     detailTitle: $('detailTitle'), notesList: $('notesList'), detailNoteCount: $('detailNoteCount'), noteComposer: $('noteComposer'), noteLimitMessage: $('noteLimitMessage'),
@@ -68,7 +68,7 @@
 
   function renderAccounts() {
     const q = state.search.trim().toLowerCase();
-    let filtered = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : true);
+    let filtered = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : state.activeTab === 'unusable' ? state.unusableIds.has(String(a.roblox_user_id)) : true);
     if (q) filtered = filtered.filter(a =>
       String(a.username || '').toLowerCase().includes(q) ||
       String(a.display_name || '').toLowerCase().includes(q) ||
@@ -84,6 +84,7 @@
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
     els.allTabCount.textContent = state.accounts.length;
     els.notedTabCount.textContent = noted;
+    if (els.unusableTabCount) els.unusableTabCount.textContent = state.unusableIds.size;
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
     state.currentPage = Math.min(Math.max(1, state.currentPage), totalPages);
@@ -99,11 +100,12 @@
     els.accountList.innerHTML = visibleAccounts.map(a => {
       const n = noteCount(a); const name = escapeHtml(a.username); const id = escapeHtml(a.roblox_user_id);
       const latestNote = Array.isArray(a.account_notes) && a.account_notes.length ? a.account_notes[0] : null;
+      const unusable = state.unusableIds.has(String(a.roblox_user_id));
       const notePreview = latestNote
         ? `<div class="account-note-preview"><span>GHI CHÚ MỚI NHẤT · ${n}</span><p>${escapeHtml(latestNote.body || '')}</p></div>`
         : '<div class="account-note-preview empty">Chưa có ghi chú</div>';
       return `<article class="account-row">
-        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small><small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small></div>${notePreview}</div>
+        <div class="account-main"><div class="account-avatar">${escapeHtml(initials(a.username))}</div><div class="account-name"><strong>${name}</strong><small>${escapeHtml(a.display_name || 'Chưa có Display Name')}</small>${unusable ? '<small><span class="unusable-state">⚠ Tài khoản không sử dụng được</span></small>' : ''}<small>${n ? `<span class="account-note-state noted">▤ ${n} ghi chú</span>` : '<span class="account-note-state">○ Chưa có ghi chú</span>'}</small></div>${notePreview}</div>
         <div class="account-id"><small>ROBLOX USER ID</small>${id}</div>
         <div class="account-discovered"><small>PHÁT HIỆN</small>${fmtDate(a.first_seen_at)}</div>
         <div class="account-actions"><a class="profile-link" href="https://www.roblox.com/users/${encodeURIComponent(a.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Hồ sơ ↗</a><button class="mini-button" data-open-account="${id}">Chi tiết</button></div>
@@ -153,9 +155,45 @@
       offset += pageSize;
     }
     state.accounts = allRows.map(a => ({...a, note_count: Array.isArray(a.account_notes) ? a.account_notes.length : 0}));
+    await loadUnusableAccounts();
     renderAccounts();
     els.footerConnection.textContent = 'Đã kết nối Supabase';
     await loadLastScan();
+  }
+
+  async function loadUnusableAccounts() {
+    if (!supabase) return;
+    const { data, error } = await supabase.from('unusable_accounts').select('roblox_user_id');
+    if (error) {
+      console.error('Không tải được danh sách tài khoản không sử dụng được:', error);
+      toast('Không tải được danh sách tài khoản không sử dụng được.', true);
+      return;
+    }
+    state.unusableIds = new Set((data || []).map(row => String(row.roblox_user_id)));
+    if (els.unusableTabCount) els.unusableTabCount.textContent = state.unusableIds.size;
+  }
+
+  async function toggleUnusableAccount() {
+    if (!supabase || !state.user || !state.selected) {
+      toast('Vui lòng đăng nhập để đánh dấu tài khoản.', true);
+      return;
+    }
+    const id = String(state.selected.roblox_user_id);
+    const isMarked = state.unusableIds.has(id);
+    const button = $('toggleUnusableBtn');
+    if (button) { button.disabled = true; button.textContent = isMarked ? 'Đang gỡ đánh dấu...' : 'Đang lưu...'; }
+    const result = isMarked
+      ? await supabase.from('unusable_accounts').delete().eq('roblox_user_id', id).eq('marked_by', state.user.id)
+      : await supabase.from('unusable_accounts').insert({ roblox_user_id: id, marked_by: state.user.id });
+    if (result.error) {
+      if (button) { button.disabled = false; button.textContent = isMarked ? 'Bỏ đánh dấu không sử dụng được' : 'Tài khoản không sử dụng được'; }
+      toast(result.error.code === '23505' ? 'Tài khoản này đã được đánh dấu.' : 'Không thể cập nhật trạng thái: ' + result.error.message, true);
+      return;
+    }
+    if (isMarked) state.unusableIds.delete(id); else state.unusableIds.add(id);
+    renderAccounts();
+    await openAccount(id);
+    toast(isMarked ? 'Đã gỡ đánh dấu tài khoản.' : 'Đã đánh dấu tài khoản không sử dụng được.');
   }
 
   async function loadLastScan() {
@@ -255,7 +293,8 @@
     state.selected = account;
     els.detailTitle.textContent = account.username;
     const created = account.roblox_created_at ? fmtCreatedDate(account.roblox_created_at) : 'Đang tải ngày tạo...';
-    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong id="createdDateValue">${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a>`;
+    const isUnusable = state.unusableIds.has(String(account.roblox_user_id));
+    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong id="createdDateValue">${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a><div class="unusable-action-wrap"><button type="button" class="button ${isUnusable ? 'button-outline' : 'button-danger'}" id="toggleUnusableBtn">${isUnusable ? 'Bỏ đánh dấu không sử dụng được' : '⚠ Tài khoản không sử dụng được'}</button><p>${isUnusable ? 'Tài khoản này đang được cộng đồng đánh dấu.' : 'Chỉ đánh dấu khi bạn đã kiểm tra và xác nhận tài khoản không thể sử dụng.'}</p></div>`;
     els.noteInput.value = '';
     els.notesList.innerHTML = '<div class="no-notes">Đang tải ghi chú...</div>';
     showOverlay(els.detailOverlay);
@@ -531,6 +570,7 @@
       $('accountList').scrollIntoView({behavior:'smooth',block:'start'});
     });
     els.addNoteBtn.addEventListener('click',addNote);
+    els.detailContent.addEventListener('click', e => { if (e.target.closest('#toggleUnusableBtn')) toggleUnusableAccount(); });
     els.notesList.addEventListener('click', e => {
       const editButton = e.target.closest('[data-edit-note]');
       if (editButton) {
@@ -579,6 +619,7 @@
     try {
       state.channel = supabase.channel('kk-rn-mww-live')
         .on('postgres_changes',{event:'*',schema:'public',table:'roblox_accounts'},()=>loadAccounts(false))
+        .on('postgres_changes',{event:'*',schema:'public',table:'unusable_accounts'},async()=>{ await loadUnusableAccounts(); renderAccounts(); if (state.selected) await openAccount(state.selected.roblox_user_id); })
         .on('postgres_changes',{event:'*',schema:'public',table:'account_notes'},async(payload)=>{
           await loadAccounts(false);
           if (state.selected && (!payload.new?.roblox_user_id || String(payload.new.roblox_user_id)===String(state.selected.roblox_user_id))) await loadNotes(state.selected.roblox_user_id);
