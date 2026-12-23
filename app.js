@@ -620,6 +620,7 @@
       state.channel = supabase.channel('kk-rn-mww-live')
         .on('postgres_changes',{event:'*',schema:'public',table:'roblox_accounts'},()=>loadAccounts(false))
         .on('postgres_changes',{event:'*',schema:'public',table:'unusable_accounts'},async()=>{ await loadUnusableAccounts(); renderAccounts(); if (state.selected) await openAccount(state.selected.roblox_user_id); })
+        .on('postgres_changes',{event:'*',schema:'public',table:'unusable_accounts'},async()=>{ await loadUnusableAccounts(); renderAccounts(); if (state.selected) await openAccount(state.selected.roblox_user_id); })
         .on('postgres_changes',{event:'*',schema:'public',table:'account_notes'},async(payload)=>{
           await loadAccounts(false);
           if (state.selected && (!payload.new?.roblox_user_id || String(payload.new.roblox_user_id)===String(state.selected.roblox_user_id))) await loadNotes(state.selected.roblox_user_id);
