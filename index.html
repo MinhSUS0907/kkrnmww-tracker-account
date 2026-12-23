@@ -20,7 +20,7 @@
         if (appStarted) return;
         appStarted = true;
         const app = document.createElement('script');
-        app.src = 'app.js?v=20261223-1';
+        app.src = 'app.js?v=20261223-2';
         app.onerror = function () {
           const list = document.getElementById('accountList');
           if (list) list.innerHTML = '<div class="loading-state">Không tải được app.js. Hãy tải lại trang hoặc thử trình duyệt khác.</div>';
