@@ -173,9 +173,20 @@
     if (els.unusableTabCount) els.unusableTabCount.textContent = state.unusableIds.size;
   }
 
+  function syncUnusableAction() {
+    const wrap = $('unusableActionWrap');
+    if (!wrap || !state.selected) return;
+    if (!state.user || state.user.is_anonymous === true) {
+      wrap.innerHTML = '<p>Chỉ tài khoản đã đăng ký và đăng nhập mới được đánh dấu tài khoản không sử dụng được.</p>';
+      return;
+    }
+    const isUnusable = state.unusableIds.has(String(state.selected.roblox_user_id));
+    wrap.innerHTML = `<button type="button" class="button ${isUnusable ? 'button-outline' : 'button-danger'}" id="toggleUnusableBtn">${isUnusable ? 'Bỏ đánh dấu không sử dụng được' : '⚠ Tài khoản không sử dụng được'}</button><p>${isUnusable ? 'Tài khoản này đang được cộng đồng đánh dấu.' : 'Chỉ đánh dấu khi bạn đã kiểm tra và xác nhận tài khoản không thể sử dụng.'}</p>`;
+  }
+
   async function toggleUnusableAccount() {
-    if (!supabase || !state.user || !state.selected) {
-      toast('Vui lòng đăng nhập để đánh dấu tài khoản.', true);
+    if (!supabase || !state.user || state.user.is_anonymous === true || !state.selected) {
+      toast('Chỉ tài khoản đã đăng ký và đăng nhập mới được đánh dấu.', true);
       return;
     }
     const id = String(state.selected.roblox_user_id);
@@ -278,6 +289,7 @@
     els.userEmail.textContent = displayName;
     els.userAvatar.textContent = initials(displayName || 'U');
     syncNoteComposer();
+    syncUnusableAction();
   }
 
   function syncNoteComposer() {
@@ -293,8 +305,8 @@
     state.selected = account;
     els.detailTitle.textContent = account.username;
     const created = account.roblox_created_at ? fmtCreatedDate(account.roblox_created_at) : 'Đang tải ngày tạo...';
-    const isUnusable = state.unusableIds.has(String(account.roblox_user_id));
-    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong id="createdDateValue">${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a><div class="unusable-action-wrap"><button type="button" class="button ${isUnusable ? 'button-outline' : 'button-danger'}" id="toggleUnusableBtn">${isUnusable ? 'Bỏ đánh dấu không sử dụng được' : '⚠ Tài khoản không sử dụng được'}</button><p>${isUnusable ? 'Tài khoản này đang được cộng đồng đánh dấu.' : 'Chỉ đánh dấu khi bạn đã kiểm tra và xác nhận tài khoản không thể sử dụng.'}</p></div>`;
+    els.detailContent.innerHTML = `<div class="detail-identity"><div class="detail-avatar">${escapeHtml(initials(account.username))}</div><div><h4>${escapeHtml(account.username)}</h4><p>Roblox account · ID ${escapeHtml(account.roblox_user_id)}</p></div></div><div class="detail-grid"><div class="detail-cell"><small>ROBLOX USER ID</small><strong>${escapeHtml(account.roblox_user_id)}</strong></div><div class="detail-cell"><small>NGÀY PHÁT HIỆN</small><strong>${fmtDate(account.first_seen_at)}</strong></div><div class="detail-cell"><small>NGÀY TẠO TÀI KHOẢN</small><strong id="createdDateValue">${created}</strong></div><div class="detail-cell"><small>TRẠNG THÁI</small><strong>${noteCount(account) ? 'Đã ghi chú' : 'Chưa ghi chú'}</strong></div></div><a class="detail-profile" href="https://www.roblox.com/users/${encodeURIComponent(account.roblox_user_id)}/profile" target="_blank" rel="noopener noreferrer">Mở hồ sơ Roblox ↗</a><div class="unusable-action-wrap" id="unusableActionWrap"></div>`;
+    syncUnusableAction();
     els.noteInput.value = '';
     els.notesList.innerHTML = '<div class="no-notes">Đang tải ghi chú...</div>';
     showOverlay(els.detailOverlay);
