@@ -28,6 +28,8 @@
     return name || (user?.id ? 'Member-' + String(user.id).slice(0,5) : 'Community member');
   }
   function noteAuthorName(note) {
+    const savedName = String(note.author_name || '').trim();
+    if (savedName) return savedName;
     if (state.user && String(note.created_by) === String(state.user.id)) return getDisplayName(state.user);
     return note.created_by ? 'Member-' + String(note.created_by).slice(0,5) : 'Community member';
   }
@@ -128,7 +130,7 @@
       try {
         response = await withTimeout(
           supabase.from('roblox_accounts')
-            .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(id, body, created_by, created_at)')
+            .select('roblox_user_id, username, display_name, roblox_created_at, first_seen_at, account_notes(id, body, author_name, created_by, created_at)')
             .order('first_seen_at',{ascending:false})
             .order('created_at',{ascending:false, foreignTable:'account_notes'})
             .range(offset, offset + pageSize - 1),
@@ -282,7 +284,7 @@
 
   async function loadNotes(userId) {
     if (!supabase) { els.notesList.innerHTML='<div class="no-notes">Kết nối Supabase để xem ghi chú.</div>'; return; }
-    const { data, error } = await supabase.from('account_notes').select('id, body, created_by, created_at').eq('roblox_user_id',userId).order('created_at',{ascending:false}).limit(100);
+    const { data, error } = await supabase.from('account_notes').select('id, body, author_name, created_by, created_at').eq('roblox_user_id',userId).order('created_at',{ascending:false}).limit(100);
     if (error) { els.notesList.innerHTML='<div class="no-notes">Không thể tải ghi chú.</div>'; return; }
     state.notes = data || [];
     syncNoteComposer();
@@ -313,7 +315,7 @@
       .update({ body })
       .eq('id', noteId)
       .eq('created_by', state.user.id)
-      .select('id, body, created_by, created_at')
+      .select('id, body, author_name, created_by, created_at')
       .maybeSingle();
     if (error || !data) {
       button.disabled = false;
@@ -360,7 +362,7 @@
     const body = els.noteInput.value.trim();
     if (body.length < 3) { toast('Ghi chú cần ít nhất 3 ký tự.', true); return; }
     els.addNoteBtn.disabled = true; els.addNoteBtn.textContent = 'Đang đăng...';
-    const { error } = await supabase.from('account_notes').insert({ roblox_user_id: state.selected.roblox_user_id, created_by: state.user.id, body });
+    const { error } = await supabase.from('account_notes').insert({ roblox_user_id: state.selected.roblox_user_id, created_by: state.user.id, author_name: getDisplayName(state.user), body });
     els.addNoteBtn.disabled = false; els.addNoteBtn.innerHTML = 'Đăng ghi chú <span>↗</span>';
     if (error) {
       if (error.code === '23505') await loadNotes(state.selected.roblox_user_id);
