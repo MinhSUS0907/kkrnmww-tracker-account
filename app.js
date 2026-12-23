@@ -3,6 +3,8 @@
   const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes('YOUR_') && !cfg.SUPABASE_ANON_KEY.includes('YOUR_');
   const supabase = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
   const state = { accounts: [], unusableIds: new Set(), activeTab: 'all', search: '', currentPage: 1, pageSize: 20, user: null, selected: null, notes: [], editingNoteId: null, authMode: 'signin', channel: null };
+  const ADMIN_USER_ID = 'd834285c-9fa0-4080-8b8e-c73d4cb5d8b1';
+  const isAdmin = () => !!state.user && state.user.is_anonymous !== true && String(state.user.id) === ADMIN_USER_ID;
   const $ = (id) => document.getElementById(id);
   const els = {
     accountList: $('accountList'), emptyState: $('emptyState'), totalCount: $('totalCount'), notedCount: $('notedCount'),
@@ -193,8 +195,10 @@
     const isMarked = state.unusableIds.has(id);
     const button = $('toggleUnusableBtn');
     if (button) { button.disabled = true; button.textContent = isMarked ? 'Đang gỡ đánh dấu...' : 'Đang lưu...'; }
+    let removeQuery = supabase.from('unusable_accounts').delete().eq('roblox_user_id', id);
+    if (!isAdmin()) removeQuery = removeQuery.eq('marked_by', state.user.id);
     const result = isMarked
-      ? await supabase.from('unusable_accounts').delete().eq('roblox_user_id', id).eq('marked_by', state.user.id)
+      ? await removeQuery
       : await supabase.from('unusable_accounts').insert({ roblox_user_id: id, marked_by: state.user.id });
     if (result.error) {
       if (button) { button.disabled = false; button.textContent = isMarked ? 'Bỏ đánh dấu không sử dụng được' : 'Tài khoản không sử dụng được'; }
@@ -342,16 +346,17 @@
     els.detailNoteCount.textContent = `${state.notes.length} NOTES`;
     els.notesList.innerHTML = state.notes.length ? state.notes.map(n => {
       const isOwner = !!state.user && String(n.created_by) === String(state.user.id);
-      const isEditing = isOwner && state.editingNoteId === n.id;
-      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(noteAuthorName(n))}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${isOwner && !isEditing ? `<button type="button" class="note-edit" data-edit-note="${escapeHtml(n.id)}" aria-label="Chỉnh sửa ghi chú">Sửa</button><button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div>${isEditing ? `<div class="note-edit-form"><textarea class="note-edit-input" data-note-editor="${escapeHtml(n.id)}" maxlength="2000">${escapeHtml(n.body)}</textarea><div class="note-edit-actions"><button type="button" class="note-edit-cancel" data-cancel-edit="${escapeHtml(n.id)}">Hủy</button><button type="button" class="note-edit-save" data-save-edit="${escapeHtml(n.id)}">Lưu thay đổi</button></div></div>` : `<div class="note-body">${escapeHtml(n.body)}</div>`}</article>`;
+      const canManage = isOwner || isAdmin();
+      const isEditing = canManage && state.editingNoteId === n.id;
+      return `<article class="note-item"><div class="note-item-head"><span class="note-author">${escapeHtml(noteAuthorName(n))}</span><div class="note-meta"><span class="note-date">${fmtDate(n.created_at)}</span>${canManage && !isEditing ? `<button type="button" class="note-edit" data-edit-note="${escapeHtml(n.id)}" aria-label="Chỉnh sửa ghi chú">Sửa</button><button type="button" class="note-delete" data-delete-note="${escapeHtml(n.id)}" aria-label="Xóa ghi chú">Xóa</button>` : ''}</div></div>${isEditing ? `<div class="note-edit-form"><textarea class="note-edit-input" data-note-editor="${escapeHtml(n.id)}" maxlength="2000">${escapeHtml(n.body)}</textarea><div class="note-edit-actions"><button type="button" class="note-edit-cancel" data-cancel-edit="${escapeHtml(n.id)}">Hủy</button><button type="button" class="note-edit-save" data-save-edit="${escapeHtml(n.id)}">Lưu thay đổi</button></div></div>` : `<div class="note-body">${escapeHtml(n.body)}</div>`}</article>`;
     }).join('') : '<div class="no-notes">Chưa có ghi chú. Hãy là người đóng góp đầu tiên.</div>';
   }
 
   async function saveNoteEdit(noteId, button) {
     if (!supabase || !state.user || !noteId) return;
     const note = state.notes.find(n => String(n.id) === String(noteId));
-    if (!note || String(note.created_by) !== String(state.user.id)) {
-      toast('Bạn chỉ có thể chỉnh sửa ghi chú do mình đăng.', true);
+    if (!note || (String(note.created_by) !== String(state.user.id) && !isAdmin())) {
+      toast('Bạn không có quyền chỉnh sửa ghi chú này.', true);
       return;
     }
     const editor = els.notesList.querySelector(`[data-note-editor="${CSS.escape(String(noteId))}"]`);
@@ -365,7 +370,6 @@
     const { data, error } = await supabase.from('account_notes')
       .update({ body })
       .eq('id', noteId)
-      .eq('created_by', state.user.id)
       .select('id, body, author_name, created_by, created_at')
       .maybeSingle();
     if (error || !data) {
@@ -388,7 +392,6 @@
     const { data, error } = await supabase.from('account_notes')
       .delete()
       .eq('id', noteId)
-      .eq('created_by', state.user.id)
       .select('id')
       .maybeSingle();
     if (error || !data) {
@@ -590,7 +593,7 @@
         const note = state.notes.find(n => String(n.id) === String(state.editingNoteId));
         if (note) {
           const owner = !!state.user && String(note.created_by) === String(state.user.id);
-          if (owner) loadNotes(state.selected.roblox_user_id);
+          if (owner || isAdmin()) loadNotes(state.selected.roblox_user_id);
         }
         return;
       }
