@@ -70,7 +70,11 @@
 
   function renderAccounts() {
     const q = state.search.trim().toLowerCase();
-    let filtered = state.accounts.filter(a => state.activeTab === 'noted' ? noteCount(a) > 0 : state.activeTab === 'unusable' ? state.unusableIds.has(String(a.roblox_user_id)) : true);
+    let filtered = state.accounts.filter(a => state.activeTab === 'noted'
+      ? noteCount(a) > 0 && !state.unusableIds.has(String(a.roblox_user_id))
+      : state.activeTab === 'unusable'
+        ? state.unusableIds.has(String(a.roblox_user_id))
+        : true);
     if (q) filtered = filtered.filter(a =>
       String(a.username || '').toLowerCase().includes(q) ||
       String(a.display_name || '').toLowerCase().includes(q) ||
@@ -82,7 +86,7 @@
       usernameCollator.compare(String(x.username || ''), String(y.username || ''))
     );
     els.totalCount.textContent = state.accounts.length.toLocaleString('vi-VN');
-    const noted = state.accounts.filter(a => noteCount(a) > 0).length;
+    const noted = state.accounts.filter(a => noteCount(a) > 0 && !state.unusableIds.has(String(a.roblox_user_id))).length;
     els.notedCount.textContent = noted.toLocaleString('vi-VN');
     els.allTabCount.textContent = state.accounts.length;
     els.notedTabCount.textContent = noted;
