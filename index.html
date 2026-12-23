@@ -20,7 +20,7 @@
         if (appStarted) return;
         appStarted = true;
         const app = document.createElement('script');
-        app.src = 'app.js?v=20261222-19';
+        app.src = 'app.js?v=20261223-1';
         app.onerror = function () {
           const list = document.getElementById('accountList');
           if (list) list.innerHTML = '<div class="loading-state">Không tải được app.js. Hãy tải lại trang hoặc thử trình duyệt khác.</div>';
@@ -101,6 +101,7 @@
             <div class="tabs" role="tablist" aria-label="Lọc tài khoản">
               <button class="tab active" data-tab="all" role="tab" aria-selected="true"><span>▦</span> Tất cả tài khoản <b id="allTabCount">0</b></button>
               <button class="tab" data-tab="noted" role="tab" aria-selected="false"><span>▤</span> Đã ghi chú <b id="notedTabCount">0</b></button>
+              <button class="tab" data-tab="unusable" role="tab" aria-selected="false"><span>⚠</span> Không sử dụng được <b id="unusableTabCount">0</b></button>
             </div>
             <div class="toolbar-tools">
               <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Tìm username, User ID hoặc ghi chú..." autocomplete="off"><kbd>⌘ K</kbd></label>
